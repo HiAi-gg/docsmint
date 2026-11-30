@@ -90,7 +90,7 @@ test("all published and workspace release metadata reports 2.2.5", async () => {
     types: "./dist/backend-account-runtime-cleanup.d.ts",
   });
   expect((publicManifest.dependencies as Record<string, string>).ioredis).toBe(
-    "^6.0.0",
+    "^6.1.0",
   );
   expect(publicExports["./frontend/styles.css"]).toBe(
     "./dist/frontend/frontend.css",
