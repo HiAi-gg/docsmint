@@ -1,3 +1,18 @@
+<script module lang="ts">
+import type { Category } from "#lib/api/categories.js";
+import type { Tag as ApiTag } from "#lib/api/tags.js";
+import type { Document, Folder as FolderType } from "#lib/types.js";
+
+export interface HiaiDocsDashboardData {
+	categories: Category[];
+	tags: ApiTag[];
+	activeFolder: FolderType | null;
+	breadcrumb: Array<{ id: string; name: string }>;
+	rootFolders: FolderType[];
+	recentDocs: Document[];
+}
+</script>
+
 <script lang="ts">
 import Badge from "@hiai-gg/hiai-ui/components/ui/badge/badge.svelte";
 import { Button } from "@hiai-gg/hiai-ui/components/ui/button/index";
@@ -49,7 +64,6 @@ const Select = {
 };
 
 import { ConfirmDialog } from "@hiai-gg/hiai-ui";
-import type { Category } from "#lib/api/categories.js";
 import { apiFetch } from "#lib/api/client.js";
 import { createDocument, listDocuments } from "#lib/api/documents.js";
 import {
@@ -57,7 +71,6 @@ import {
 	duplicateDocument,
 	listFolders,
 } from "#lib/api/folders.js";
-import type { Tag as ApiTag } from "#lib/api/tags.js";
 import DatePicker from "#lib/components/DatePicker.svelte";
 import DocumentCard from "#lib/components/DocumentCard.svelte";
 import FolderCard from "#lib/components/FolderCard.svelte";
@@ -79,23 +92,13 @@ import { getDocsmintShareAdapter } from "#lib/hosts/share-context.js";
 import * as m from "#lib/paraglide/messages.js";
 import { refreshFolders } from "#lib/stores/subfolders-refresh-store.svelte.js";
 import { refreshDocs } from "#lib/stores/tag-store.svelte.js";
-import type { Document, Folder as FolderType } from "#lib/types.js";
 import { invalidateAll } from "$app/navigation";
 import { page } from "$app/state";
 
-export interface HiaiDocsDashboardData {
-	categories: Category[];
-	tags: ApiTag[];
-	activeFolder: FolderType | null;
-	breadcrumb: Array<{ id: string; name: string }>;
-	rootFolders: FolderType[];
-	recentDocs: Document[];
-}
-
-const { data, extensionContext = { pathname: "/" } } = $props<{
+const { data, extensionContext = { pathname: "/" } }: {
 	data: HiaiDocsDashboardData;
 	extensionContext?: ExtensionVisibilityContext;
-}>();
+} = $props();
 
 const frontendExtensions = getFrontendExtensions();
 const route = getDocsmintRouteAdapter();

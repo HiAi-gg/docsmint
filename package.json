@@ -1,6 +1,6 @@
 {
   "name": "@hiai-docs/workspace",
-  "version": "2.2.4",
+  "version": "2.2.5",
   "mcpName": "io.github.HiAi-gg/docsmint",
   "private": true,
   "type": "module",
@@ -274,42 +274,42 @@
   "overrides": {
     "fast-uri": "3.1.9",
     "esbuild": "0.28.2",
-    "prosemirror-model": "1.25.9",
-    "prosemirror-view": "1.42.3",
-    "source-map-js": "1.2.2",
-    "vite": "8.3.5",
+    "prosemirror-model": "1.25.13",
+    "prosemirror-view": "1.44.0",
+    "source-map-js": "1.3.0",
+    "vite": "8.4.0",
     "cookie": "1.1.1",
-    "@tiptap/core": "3.30.5",
-    "@xmldom/xmldom": "0.8.15",
+    "@tiptap/core": "3.35.1",
+    "@xmldom/xmldom": "0.9.12",
     "@types/node": "25.9.3",
     "happy-dom": "21.0.4",
-    "@sveltejs/kit": "3.1.1",
+    "@sveltejs/kit": "3.4.1",
     "@tiptap/html": {
       "happy-dom": "21.0.4"
     },
-    "svelte": "5.57.1",
+    "svelte": "5.59.2",
     "@scalar/themes": "0.19.3",
     "@scalar/types": "0.25.0",
     "deepmerge": "file:vendor/deepmerge",
-    "baseline-browser-mapping": "2.11.34",
-    "browserslist": "4.29.5",
+    "baseline-browser-mapping": "2.11.41",
+    "browserslist": "4.29.6",
     "serialize-javascript": "7.1.4"
   },
   "dependencies": {
-    "@modelcontextprotocol/server": "2.3.0",
-    "bullmq": "^6.3.2",
-    "commander": "^15.0.0",
-    "ioredis": "^6.0.0",
+    "@modelcontextprotocol/server": "2.4.0",
+    "bullmq": "^6.7.10",
+    "commander": "^15.1.0",
+    "ioredis": "^6.1.0",
     "zod": "4.6.7",
     "happy-dom": "21.0.4"
   },
   "peerDependencies": {
-    "drizzle-orm": "^0.45.2",
+    "drizzle-orm": "^0.45.4",
     "postgres": "^3.4.9",
-    "@aws-sdk/client-s3": "^3.1121.0",
-    "pino": "^10.0.0",
-    "@sveltejs/kit": "3.1.1",
-    "svelte": "^5.57.1"
+    "@aws-sdk/client-s3": "^3.1181.0",
+    "pino": "^10.4.0",
+    "@sveltejs/kit": "3.4.1",
+    "svelte": "^5.59.2"
   },
   "peerDependenciesMeta": {
     "drizzle-orm": {
@@ -326,6 +326,6 @@
     }
   },
   "devDependencies": {
-    "@modelcontextprotocol/client": "2.3.0"
+    "@modelcontextprotocol/client": "2.4.0"
   }
 }

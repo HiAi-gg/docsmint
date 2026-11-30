@@ -1,7 +1,7 @@
 {
   "name": "@hiai-gg/docsmint",
   "mcpName": "io.github.HiAi-gg/docsmint",
-  "version": "2.2.4",
+  "version": "2.2.5",
   "type": "module",
   "browser": {
     "./dist/backend-launcher.js": false,
@@ -381,21 +381,21 @@
     "prepublishOnly": "cd packages/sdk && bun run build"
   },
   "dependencies": {
-    "@modelcontextprotocol/server": "2.3.0",
-    "bullmq": "^6.3.2",
-    "commander": "^15.0.0",
-    "ioredis": "^6.0.0",
+    "@modelcontextprotocol/server": "2.4.0",
+    "bullmq": "^6.7.10",
+    "commander": "^15.1.0",
+    "ioredis": "^6.1.0",
     "zod": "4.6.7",
     "happy-dom": "21.0.4",
-    "sharp": "0.35.5"
+    "sharp": "0.35.6"
   },
   "peerDependencies": {
-    "drizzle-orm": "^0.45.2",
+    "drizzle-orm": "^0.45.4",
     "postgres": "^3.4.9",
-    "@aws-sdk/client-s3": "^3.1121.0",
-    "pino": "^10.0.0",
-    "@sveltejs/kit": "3.1.1",
-    "svelte": "^5.57.1"
+    "@aws-sdk/client-s3": "^3.1181.0",
+    "pino": "^10.4.0",
+    "@sveltejs/kit": "3.4.1",
+    "svelte": "^5.59.2"
   },
   "peerDependenciesMeta": {
     "drizzle-orm": {
@@ -413,8 +413,8 @@
   },
   "overrides": {
     "happy-dom": "21.0.4",
-    "@sveltejs/kit": "3.1.1",
-    "svelte": "^5.57.1",
+    "@sveltejs/kit": "3.4.1",
+    "svelte": "^5.59.2",
     "@scalar/themes": "0.19.3",
     "@scalar/types": "0.25.0"
   }

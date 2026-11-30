@@ -1,3 +1,18 @@
+<script module lang="ts">
+export interface HiaiDocsSearchData {
+	query?: string;
+	filters?: {
+		folder?: string;
+		tags?: string[];
+		category?: string;
+		dateFrom?: string;
+		dateTo?: string;
+	};
+	page?: number;
+	limit?: number;
+}
+</script>
+
 <script lang="ts">
 import Badge from "@hiai-gg/hiai-ui/components/ui/badge/badge.svelte";
 import SelectRoot from "@hiai-gg/hiai-ui/components/ui/select/select.svelte";
@@ -57,23 +72,10 @@ const Select = {
 	Value: SelectValue,
 };
 
-export interface HiaiDocsSearchData {
-	query?: string;
-	filters?: {
-		folder?: string;
-		tags?: string[];
-		category?: string;
-		dateFrom?: string;
-		dateTo?: string;
-	};
-	page?: number;
-	limit?: number;
-}
-
-const { data, extensionContext = { pathname: "/search" } } = $props<{
+const { data, extensionContext = { pathname: "/search" } }: {
 	data: HiaiDocsSearchData;
 	extensionContext?: ExtensionVisibilityContext;
-}>();
+} = $props();
 
 const frontendExtensions = getFrontendExtensions();
 const route = getDocsmintRouteAdapter();
@@ -201,7 +203,7 @@ $effect(() => {
 	const q = data.query;
 	// Deliberate reactive read: explicit submissions may repeat the current URL.
 	void explicitSearchGeneration;
-	const p = data.page;
+	const p = data.page ?? 1;
 	const sort = sortOrder;
 	const folder = activeFolder;
 	const tags = activeTags;
