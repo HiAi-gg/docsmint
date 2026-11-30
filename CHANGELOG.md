@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.5 - 2026-11-30
+
+- Update the SvelteKit 3 frontend, SDK, API and build dependencies.
+- Refresh the Bun and Caddy base images.
+
 ## 2.2.4 - 2026-11-21
 
 - Reduce scoped search latency by using active-generation vector lookups and combining the English and language-neutral lexical scans.

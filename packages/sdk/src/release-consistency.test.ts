@@ -2,13 +2,13 @@ import { expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
 
 const repositoryRoot = new URL("../../../", import.meta.url);
-const releaseVersion = "2.2.4";
+const releaseVersion = "2.2.5";
 
 async function json(path: string): Promise<Record<string, unknown>> {
   return JSON.parse(await readFile(new URL(path, repositoryRoot), "utf8"));
 }
 
-test("all published and workspace release metadata reports 2.2.4", async () => {
+test("all published and workspace release metadata reports 2.2.5", async () => {
   for (const path of [
     "package.json",
     "package.public.json",
@@ -90,7 +90,7 @@ test("all published and workspace release metadata reports 2.2.4", async () => {
     types: "./dist/backend-account-runtime-cleanup.d.ts",
   });
   expect((publicManifest.dependencies as Record<string, string>).ioredis).toBe(
-    "^6.0.0",
+    "^6.1.0",
   );
   expect(publicExports["./frontend/styles.css"]).toBe(
     "./dist/frontend/frontend.css",
@@ -132,13 +132,13 @@ test("all published and workspace release metadata reports 2.2.4", async () => {
 
   expect(
     await readFile(new URL("frontend/vite.config.ts", repositoryRoot), "utf8"),
-  ).toContain("docsmint-oss-2.2.4");
+  ).toContain("docsmint-oss-2.2.5");
   expect(
     await readFile(new URL("docker-compose.yml", repositoryRoot), "utf8"),
-  ).toContain("docsmint-oss-2.2.4");
+  ).toContain("docsmint-oss-2.2.5");
 });
 
-test("workspace and public package metadata share the 2.2.4 product identity", async () => {
+test("workspace and public package metadata share the 2.2.5 product identity", async () => {
   const workspaceManifest = await json("package.json");
   const publicManifest = await json("package.public.json");
   const description =
