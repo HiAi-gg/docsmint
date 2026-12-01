@@ -729,16 +729,29 @@ describe("optional cross-encoder rerank", () => {
 });
 
 test("scoped translated term keeps plumbing evidence and drops unrelated nearest neighbours", async () => {
-	const result = await searchDocuments(ctx, {
-		query: "сантехнег", authorizedCategoryId: "test-category",
-		graphEnabled: false, rerankEnabled: false,
-	}, {
-		retrieveFast: async () => channels({vector: [candidate("technical-debt", "vector", 1, 0.7)]}),
-		expand: async (plan) => expansion(plan, ["plumber"]),
-		retrieveExpanded: async () => channels({expanded_fts: [
-			{...candidate("pipe-repair", "expanded_fts"), queryVariant: "plumber"},
-		]}),
-	});
-	expect(result.items.map(item => item.documentId)).toEqual(["pipe-repair"]);
+	const result = await searchDocuments(
+		ctx,
+		{
+			query: "сантехнег",
+			authorizedCategoryId: "test-category",
+			graphEnabled: false,
+			rerankEnabled: false,
+		},
+		{
+			retrieveFast: async () =>
+				channels({ vector: [candidate("technical-debt", "vector", 1, 0.7)] }),
+			expand: async (plan) => expansion(plan, ["plumber"]),
+			retrieveExpanded: async () =>
+				channels({
+					expanded_fts: [
+						{
+							...candidate("pipe-repair", "expanded_fts"),
+							queryVariant: "plumber",
+						},
+					],
+				}),
+		},
+	);
+	expect(result.items.map((item) => item.documentId)).toEqual(["pipe-repair"]);
 	expect(result.total).toBe(1);
 });
