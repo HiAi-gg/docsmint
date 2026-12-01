@@ -332,6 +332,54 @@ describe("automatic GraphRAG search orchestration", () => {
 		expect(response.items[0]?.documentId).toBe("doc-2");
 	});
 
+	test("starts scoped expanded retrieval before the initial channels finish and retains their scope", async () => {
+		const categoryId = "00000000-0000-4000-8000-000000000002";
+		const scoped: TenantContext = {
+			...ctx,
+			resourceScope: { kind: "category", categoryId, permissions: ["read"] },
+		};
+		const started = Promise.withResolvers<void>();
+		const expanded = mock(
+			async (
+				tenant: TenantContext,
+				_plan: QueryPlan,
+				options?: { categoryId?: string; documentIds?: string[] },
+			) => {
+				expect(tenant).toBe(scoped);
+				expect(options?.categoryId).toBe(categoryId);
+				expect(options?.documentIds).toEqual(["doc-1"]);
+				started.resolve();
+				return channels({
+					expanded_fts: [
+						candidate("doc-1", "expanded_fts"),
+						candidate("foreign", "expanded_fts"),
+					],
+				});
+			},
+		);
+		const result = await searchDocuments(
+			scoped,
+			{
+				query: "сантехнег",
+				limit: 10,
+				authorizedCategoryId: categoryId,
+				documentIds: ["doc-1"],
+				rerankEnabled: false,
+				graphEnabled: false,
+			},
+			{
+				retrieveFast: async () => {
+					await started.promise;
+					return channels({});
+				},
+				expand: async (plan) => expansion(plan, ["plumber"]),
+				retrieveExpanded: expanded,
+			},
+		);
+		expect(expanded).toHaveBeenCalledTimes(1);
+		expect(result.items.map((item) => item.documentId)).toEqual(["doc-1"]);
+	});
+
 	test("retrieves a language-list document when query embeddings are unavailable", async () => {
 		const languageDoc = candidate("language-list", "expanded_fts");
 		const response = await searchDocuments(
