@@ -442,6 +442,21 @@ export async function searchDocuments(
 			];
 		}
 	}
+	// A single translated term in a category is a lookup. Rank fusion alone
+	// cannot distinguish a nearest vector neighbour from an actual term match.
+	if (request.authorizedCategoryId && languageMismatch &&
+		/^\p{L}+$/u.test(plan.normalized) && expandedPlan?.translations.length) {
+		const terms = new Set([...expandedPlan.translations, ...expandedPlan.synonyms]
+			.map(term => term.trim().toLowerCase()));
+		const supported = new Set([...fast, ...expanded].flatMap(result =>
+			result.candidates.filter(candidate =>
+				candidate.channel === "exact" || candidate.channel === "fts" ||
+				candidate.channel === "fuzzy" ||
+				((candidate.channel === "expanded_fts" || candidate.channel === "expanded_fuzzy") &&
+					terms.has(candidate.queryVariant?.trim().toLowerCase() ?? "")))
+				.map(candidate => candidate.documentId)));
+		ranked = ranked.filter(item => supported.has(item.documentId));
+	}
 	const titleMatches =
 		fast.find((channel) => channel.channel === "fuzzy")?.candidates ?? [];
 	if (
