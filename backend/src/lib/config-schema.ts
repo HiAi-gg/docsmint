@@ -389,6 +389,16 @@ export const envSchema = z
 		SEARCH_TRANSLATED_CATEGORY_MATCH: z
 			.enum(["lexical", "hybrid"])
 			.default("lexical"),
+		SEARCH_TRANSLATED_LEXICAL_CATEGORY_IDS: z
+			.string()
+			.default("")
+			.transform((value) =>
+				value
+					.split(",")
+					.map((id) => id.trim().toLowerCase())
+					.filter(Boolean),
+			)
+			.pipe(z.array(z.uuid())),
 		SEARCH_RERANK_ENABLED: z
 			.string()
 			.optional()
