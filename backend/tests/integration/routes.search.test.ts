@@ -81,6 +81,86 @@ describe("GET /api/search — auth", () => {
 	});
 });
 
+describe("GET /api/search — cross-language expansion", () => {
+	it("requires an authorized category rather than a caller-supplied filter", async () => {
+		const categoryId = "00000000-0000-4000-8000-000000000002";
+		const response = await authedGet(
+			`/api/search?q=hello&category=${categoryId}&queryExpansion=cross_language`,
+		);
+		expect(response.status).toBe(403);
+	});
+
+	it("forwards the opt-in within the already authorized category", async () => {
+		const { Elysia } = await import("elysia");
+		const { createSearchRoutes } = await import("../../src/api/routes/search");
+		const { contentAccessForExternalContext } = await import(
+			"../../src/lib/content-access"
+		);
+		const categoryId = "00000000-0000-4000-8000-000000000002";
+		const access = contentAccessForExternalContext({
+			userId: "00000000-0000-4000-8000-000000000001",
+			role: "user",
+			source: "external",
+			workspaceId: "00000000-0000-4000-8000-000000000003",
+			actorRole: "viewer",
+			resourceScope: { kind: "category", categoryId, permissions: ["read"] },
+		});
+		let received: unknown;
+		const scoped = new Elysia().use(
+			createSearchRoutes(
+				async (ctx, input) => {
+					received = { scope: ctx.resourceScope?.categoryId, ...input };
+					return {
+						items: [],
+						total: 0,
+						page: 1,
+						limit: 20,
+						queryPlan: {
+							original: "hola",
+							normalized: "hola",
+							detectedLanguage: "en",
+							translations: [],
+							synonyms: [],
+							concepts: [],
+							namedEntities: [],
+						},
+						diagnostics: {
+							fastChannels: [],
+							channelErrors: {},
+							expansionAttempted: true,
+							graphAttempted: false,
+							graphFailed: false,
+							graphContribution: false,
+							confidenceReasons: [],
+							rerankAttempted: false,
+							rerankUsed: false,
+							rerankFallback: false,
+						},
+					};
+				},
+				undefined,
+				async () => access,
+				async () => ["doc-1"],
+			),
+		);
+		const response = await request(
+			scoped,
+			"/api/search?q=hola&queryExpansion=cross_language&includeDiagnostics=true",
+			{
+				method: "GET",
+				headers: ownerHeaders(),
+			},
+		);
+		expect(response.status).toBe(200);
+		expect(received).toMatchObject({
+			scope: categoryId,
+			authorizedCategoryId: categoryId,
+			documentIds: ["doc-1"],
+			crossLanguageExpansion: true,
+		});
+	});
+});
+
 describe("GET /api/search — query text", () => {
 	it("returns empty result shape when q is omitted", async () => {
 		const res = await authedGet("/api/search");

@@ -102,6 +102,7 @@ const searchQuerySchema = z.object({
 			z.boolean(),
 		)
 		.default(false),
+	queryExpansion: z.enum(["auto", "cross_language"]).default("auto"),
 	includeDiagnostics: z
 		.preprocess(
 			(value) => (value === "true" ? true : value === "false" ? false : value),
@@ -265,6 +266,7 @@ export function createSearchRoutes(
 					dateTo,
 					includeChunks,
 					includeDiagnostics,
+					queryExpansion,
 				} = parsed.data;
 				const { folderId, categoryId, tagIds, tagMatch } = parsed.data;
 				if (
@@ -279,6 +281,20 @@ export function createSearchRoutes(
 				}
 				const q = rawQ ?? "";
 				if (!q.trim()) return { items: [], total: 0, page, limit };
+				if (queryExpansion === "cross_language") {
+					if (!access.categoryId || !access.restricted) {
+						set.status = 403;
+						return {
+							error: "Cross-language mode requires category-scoped access.",
+						};
+					}
+					if (q.trim().length > 200) {
+						set.status = 400;
+						return {
+							error: "Cross-language queries must not exceed 200 characters.",
+						};
+					}
+				}
 				const legacyGraphRequested = ["graph", "graphHops", "graphBoost"].some(
 					(key) => request.url.includes(`${key}=`),
 				);
@@ -291,6 +307,9 @@ export function createSearchRoutes(
 				// filters so the public HTTP contract remains backwards compatible.
 				const domain = await search(searchCtx, {
 					query: q,
+					...(queryExpansion === "cross_language"
+						? { crossLanguageExpansion: true }
+						: {}),
 					page,
 					limit,
 					graphEnabled,

@@ -80,6 +80,43 @@ describe("structured query expansion", () => {
 		expect(result?.model).toBe("mistralai/ministral-14b-2512");
 	});
 
+	test("detects language from the full query in cross-language mode and avoids broader topics", async () => {
+		const fetch = mock(async (_input: unknown, init?: RequestInit) => {
+			const payload = JSON.parse(String(init?.body));
+			expect(JSON.parse(payload.messages[1].content)).toEqual({
+				query: "diseño de interfaces",
+			});
+			return completion(
+				JSON.stringify({
+					translations: ["interface design"],
+					synonyms: ["designing interfaces"],
+					concepts: ["general design"],
+					namedEntities: ["unrelated product"],
+				}),
+			);
+		});
+		globalThis.fetch = fetch as unknown as typeof globalThis.fetch;
+		const { expandQuery, expansionCacheKey } = await import(
+			"../search/query-expander"
+		);
+		const term = "diseño de interfaces";
+		const result = await expandQuery(
+			queryPlan({
+				original: term,
+				normalized: term,
+				detectedLanguage: "en",
+			}),
+			{ tenantScope: "tenant-a", preserveIntent: true },
+		);
+		expect(result?.plan.translations).toEqual(["interface design"]);
+		expect(result?.plan.synonyms).toEqual(["designing interfaces"]);
+		expect(result?.plan.concepts).toEqual([]);
+		expect(result?.plan.namedEntities).toEqual([]);
+		expect(await expansionCacheKey("tenant-a", term)).not.toBe(
+			await expansionCacheKey("tenant-a", term, undefined, [], true),
+		);
+	});
+
 	test("removes both original and normalized query variants", async () => {
 		globalThis.fetch = mock(
 			async () =>
