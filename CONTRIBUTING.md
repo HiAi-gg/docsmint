@@ -168,3 +168,9 @@ If you are unsure, open a GitHub Discussion before writing code.
 ## Questions?
 
 Open an issue or start a discussion on GitHub.
+
+### DocsMint build hosts
+
+Run CI from a clean checkout of the exact commit on BUILD-01. DEV-01 is the fallback. GitHub stores source and pull requests. GitHub Actions is disabled for this repository. GHCR distributes container images. A verification run does not publish images or deploy services.
+
+Set `DOCSMINT_CI_RECEIPTS` to an absolute directory outside the checkout and run `bash run_ci.sh` with Bun 1.4.5 and a dedicated rootless Docker daemon with Compose. The run exercises services on local ports, stores scan and smoke evidence in that directory, and returns a nonzero exit status on failure.
