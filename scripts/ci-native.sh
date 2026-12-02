@@ -252,14 +252,9 @@ echo 'Docker Build & Scan'
     curl --fail --silent --show-error http://127.0.0.1:50701/login >/dev/null
     bun run scripts/verify-http-mcp-ingress.ts
   )
+  # BuildKit retains its layer cache in the dedicated native daemon.
   scan_image api
   scan_image web
-  scan_image api
-  scan_image web
-  (
-    rm -rf /tmp/.buildx-cache
-    mv /tmp/.buildx-cache-new /tmp/.buildx-cache
-  )
   if [[ -d build/release-evidence ]]; then cp -a build/release-evidence "$receipts/docker-build"; fi
 )
 
