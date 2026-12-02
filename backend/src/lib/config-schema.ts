@@ -386,6 +386,9 @@ export const envSchema = z
 		SEARCH_EXPANSION_FALLBACK_2_MODEL: z
 			.string()
 			.default(OPENROUTER_PUBLIC_EXPANSION_MODELS.fallback_2),
+		SEARCH_TRANSLATED_CATEGORY_MATCH: z
+			.enum(["lexical", "hybrid"])
+			.default("lexical"),
 		SEARCH_RERANK_ENABLED: z
 			.string()
 			.optional()

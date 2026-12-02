@@ -456,6 +456,7 @@ export async function searchDocuments(
 	// A single translated term in a category is a lookup. Rank fusion alone
 	// cannot distinguish a nearest vector neighbour from an actual term match.
 	if (
+		config.SEARCH_TRANSLATED_CATEGORY_MATCH === "lexical" &&
 		request.authorizedCategoryId &&
 		languageMismatch &&
 		/^\p{L}+$/u.test(plan.normalized) &&

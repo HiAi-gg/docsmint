@@ -1,6 +1,7 @@
 import { describe, expect, mock, test } from "bun:test";
 import type { TenantContext } from "@hiai-docs/db/with-tenant";
 import type { EmbeddingResult } from "../embedding/result";
+import { config } from "../lib/config";
 import { getMetrics, METRIC_NAMES, resetMetrics } from "../lib/metrics";
 import {
 	resolveSearchEmbedding,
@@ -782,8 +783,8 @@ describe("optional cross-encoder rerank", () => {
 	});
 });
 
-test("scoped translated term keeps plumbing evidence and drops unrelated nearest neighbours", async () => {
-	const result = await searchDocuments(
+async function translatedPlumbingSearch() {
+	return searchDocuments(
 		ctx,
 		{
 			query: "сантехнег",
@@ -806,6 +807,25 @@ test("scoped translated term keeps plumbing evidence and drops unrelated nearest
 				}),
 		},
 	);
-	expect(result.items.map((item) => item.documentId)).toEqual(["pipe-repair"]);
-	expect(result.total).toBe(1);
+}
+
+test("scoped translated lookup honours the configured evidence policy", async () => {
+	const previous = config.SEARCH_TRANSLATED_CATEGORY_MATCH;
+	try {
+		config.SEARCH_TRANSLATED_CATEGORY_MATCH = "lexical";
+		const strict = await translatedPlumbingSearch();
+		expect(strict.items.map((item) => item.documentId)).toEqual([
+			"pipe-repair",
+		]);
+		expect(strict.total).toBe(1);
+		config.SEARCH_TRANSLATED_CATEGORY_MATCH = "hybrid";
+		const hybrid = await translatedPlumbingSearch();
+		expect(hybrid.items.map((item) => item.documentId).sort()).toEqual([
+			"pipe-repair",
+			"technical-debt",
+		]);
+		expect(hybrid.total).toBe(2);
+	} finally {
+		config.SEARCH_TRANSLATED_CATEGORY_MATCH = previous;
+	}
 });
