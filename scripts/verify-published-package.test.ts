@@ -31,7 +31,7 @@ type FixtureMutation = Readonly<{
 	shasum?: string;
 }>;
 
-async function packageFixture(mutation: FixtureMutation = {}) {
+async function packageFixture(mutation: FixtureMutation = {}, pendingReads = 0) {
 	const directory = await mkdtemp(join(tmpdir(), "docsmint-provenance-"));
 	temporaryDirectories.push(directory);
 	const packageRoot = join(directory, "package");
@@ -81,6 +81,10 @@ async function packageFixture(mutation: FixtureMutation = {}) {
 			if (new URL(request.url).pathname.endsWith(".tgz")) {
 				return new Response(bytes);
 			}
+			if (pendingReads > 0) {
+				pendingReads--;
+				return new Response("Version still processing", { status: 404 });
+			}
 			if (request.headers.get("accept") !== "application/json") {
 				return new Response("full metadata representation required", {
 					status: 406,
@@ -104,7 +108,7 @@ async function packageFixture(mutation: FixtureMutation = {}) {
 }
 
 test("verifies exact newly published and already-existing package provenance", async () => {
-	const fixture = await packageFixture();
+	const fixture = await packageFixture({}, 1);
 	let consumerTarball = "";
 	try {
 		for (const publicationPath of ["newly-published", "already-existing"]) {
