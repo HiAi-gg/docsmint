@@ -151,9 +151,21 @@ export async function verifyPublishedPackage(
 
 	const registryUrl = options.registryUrl.replace(/\/$/, "");
 	const metadataUrl = `${registryUrl}/${encodeURIComponent(options.packageName)}/${encodeURIComponent(options.releaseVersion)}`;
-	const metadataResponse = await fetch(metadataUrl, {
-		headers: { Accept: "application/json" },
-	});
+	// npm can accept a signed upload before the version becomes readable.
+	const deadline = Date.now() + 15 * 60_000;
+	const requestMetadata = () =>
+		fetch(metadataUrl, {
+			headers: { Accept: "application/json", "Cache-Control": "no-cache" },
+			signal: AbortSignal.timeout(15_000),
+		});
+	let metadataResponse = await requestMetadata();
+	let delayMs = 1000;
+	while (metadataResponse.status === 404 && Date.now() + delayMs <= deadline) {
+		await metadataResponse.body?.cancel();
+		await Bun.sleep(delayMs);
+		metadataResponse = await requestMetadata();
+		delayMs = Math.min(delayMs * 2, 30_000);
+	}
 	if (!metadataResponse.ok) {
 		throw new Error(
 			`published package metadata request failed with ${metadataResponse.status}`,
