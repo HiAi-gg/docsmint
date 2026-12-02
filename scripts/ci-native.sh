@@ -125,11 +125,12 @@ echo 'Clean Bun Consumer'
 
 echo 'Required PostgreSQL Integrations'
 (
-  export PIPELINE_RLS_TEST_DATABASE_URL="postgresql://aiuser:testpassword@localhost:5432/hiai_docs_test"
-  export LIFECYCLE_TEST_DATABASE_URL="postgresql://aiuser:testpassword@localhost:5432/hiai_docs_test"
-  export CONTENT_ACCESS_TEST_DATABASE_URL="postgresql://aiuser:testpassword@localhost:5432/hiai_docs_test"
-  export DOCSMINT_CONTRACT_DATABASE_URL="postgresql://aiuser:testpassword@localhost:5432/hiai_docs_test"
-  export DATABASE_URL="postgresql://aiuser:testpassword@localhost:5432/hiai_docs_test"
+  fixture_db_password=$(openssl rand -hex 24)
+  export PIPELINE_RLS_TEST_DATABASE_URL="postgresql://aiuser:${fixture_db_password}@localhost:5432/hiai_docs_test"
+  export LIFECYCLE_TEST_DATABASE_URL="postgresql://aiuser:${fixture_db_password}@localhost:5432/hiai_docs_test"
+  export CONTENT_ACCESS_TEST_DATABASE_URL="postgresql://aiuser:${fixture_db_password}@localhost:5432/hiai_docs_test"
+  export DOCSMINT_CONTRACT_DATABASE_URL="postgresql://aiuser:${fixture_db_password}@localhost:5432/hiai_docs_test"
+  export DATABASE_URL="postgresql://aiuser:${fixture_db_password}@localhost:5432/hiai_docs_test"
   export REDIS_URL="redis://127.0.0.1:6384/0"
   trap 'docker rm -f "pg-$$" "redis-$$" >/dev/null 2>&1 || true' EXIT
   (
@@ -139,7 +140,7 @@ echo 'Required PostgreSQL Integrations'
     docker run -d --name "pg-$$" \
       -e POSTGRES_DB=hiai_docs_test \
       -e POSTGRES_USER=aiuser \
-      -e POSTGRES_PASSWORD=testpassword \
+      -e POSTGRES_PASSWORD="${fixture_db_password}" \
       -e HIAI_APP_PASSWORD=test-runtime-password \
       -p 127.0.0.1:5432:5432 \
       hiai-postgres:18-custom
@@ -169,7 +170,7 @@ echo 'Required PostgreSQL Integrations'
     exit 1
   )
   (
-    export MIGRATION_DATABASE_URL=postgresql://aiuser:testpassword@localhost:5432/hiai_docs_test
+    export MIGRATION_DATABASE_URL=postgresql://aiuser:${fixture_db_password}@localhost:5432/hiai_docs_test
     cd packages/db && bun run db:migrate
   )
   (
@@ -264,13 +265,15 @@ echo 'Docker Build & Scan'
 
 echo 'Required Live REST, SDK, Search, and MCP Contract'
 (
-  export DB_PASSWORD="ci-live-db-password"
+  export DB_PASSWORD
+  DB_PASSWORD=$(openssl rand -hex 24)
   export SEAWEEDFS_MAX_VOLUMES="16"
-  export HIAI_APP_PASSWORD="ci-live-runtime-password"
-  export DATABASE_URL="postgresql://hiai_app:ci-live-runtime-password@127.0.0.1:5437/hiai_docs"
-  export DOCSMINT_CONTRACT_DATABASE_URL="postgresql://hiai_app:ci-live-runtime-password@127.0.0.1:5437/hiai_docs"
-  export PIPELINE_RLS_TEST_DATABASE_URL="postgresql://aiuser:ci-live-db-password@127.0.0.1:5437/hiai_docs"
-  export LIFECYCLE_TEST_DATABASE_URL="postgresql://aiuser:ci-live-db-password@127.0.0.1:5437/hiai_docs"
+  export HIAI_APP_PASSWORD
+  HIAI_APP_PASSWORD=$(openssl rand -hex 24)
+  export DATABASE_URL="postgresql://hiai_app:${HIAI_APP_PASSWORD}@127.0.0.1:5437/hiai_docs"
+  export DOCSMINT_CONTRACT_DATABASE_URL="postgresql://hiai_app:${HIAI_APP_PASSWORD}@127.0.0.1:5437/hiai_docs"
+  export PIPELINE_RLS_TEST_DATABASE_URL="postgresql://aiuser:${DB_PASSWORD}@127.0.0.1:5437/hiai_docs"
+  export LIFECYCLE_TEST_DATABASE_URL="postgresql://aiuser:${DB_PASSWORD}@127.0.0.1:5437/hiai_docs"
   export API_PORT="50710"
   export DOCSMINT_CONTRACT_BASE_URL="http://127.0.0.1:50710"
   export BETTER_AUTH_URL="http://127.0.0.1:50710"
