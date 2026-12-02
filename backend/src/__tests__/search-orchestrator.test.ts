@@ -783,12 +783,12 @@ describe("optional cross-encoder rerank", () => {
 	});
 });
 
-async function translatedPlumbingSearch() {
+async function translatedPlumbingSearch(categoryId = "test-category") {
 	return searchDocuments(
 		ctx,
 		{
 			query: "сантехнег",
-			authorizedCategoryId: "test-category",
+			authorizedCategoryId: categoryId,
 			graphEnabled: false,
 			rerankEnabled: false,
 		},
@@ -827,5 +827,24 @@ test("scoped translated lookup honours the configured evidence policy", async ()
 		expect(hybrid.total).toBe(2);
 	} finally {
 		config.SEARCH_TRANSLATED_CATEGORY_MATCH = previous;
+	}
+});
+
+test("the configured category alone requires lexical evidence in hybrid mode", async () => {
+	const previous = config.SEARCH_TRANSLATED_CATEGORY_MATCH;
+	const previousIds = config.SEARCH_TRANSLATED_LEXICAL_CATEGORY_IDS;
+	const selectedId = "b200e995-79b3-458e-8a3c-13e3d3cc515e";
+	try {
+		config.SEARCH_TRANSLATED_CATEGORY_MATCH = "hybrid";
+		config.SEARCH_TRANSLATED_LEXICAL_CATEGORY_IDS = [selectedId];
+		expect(
+			(await translatedPlumbingSearch(selectedId)).items.map(
+				(item) => item.documentId,
+			),
+		).toEqual(["pipe-repair"]);
+		expect((await translatedPlumbingSearch()).total).toBe(2);
+	} finally {
+		config.SEARCH_TRANSLATED_CATEGORY_MATCH = previous;
+		config.SEARCH_TRANSLATED_LEXICAL_CATEGORY_IDS = previousIds;
 	}
 });
