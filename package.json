@@ -1,6 +1,6 @@
 {
   "name": "@hiai-docs/workspace",
-  "version": "2.2.6",
+  "version": "2.2.7",
   "mcpName": "io.github.HiAi-gg/docsmint",
   "private": true,
   "type": "module",
@@ -272,6 +272,7 @@
     "prepublishOnly": "cd packages/sdk && bun run build"
   },
   "overrides": {
+    "cross-spawn": "7.1.0",
     "fast-uri": "3.1.9",
     "esbuild": "0.28.2",
     "prosemirror-model": "1.25.13",
