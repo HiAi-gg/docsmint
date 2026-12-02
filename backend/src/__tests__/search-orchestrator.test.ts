@@ -351,8 +351,14 @@ describe("automatic GraphRAG search orchestration", () => {
 				started.resolve();
 				return channels({
 					expanded_fts: [
-						candidate("doc-1", "expanded_fts"),
-						candidate("foreign", "expanded_fts"),
+						{
+							...candidate("doc-1", "expanded_fts"),
+							queryVariant: "plumber",
+						},
+						{
+							...candidate("foreign", "expanded_fts"),
+							queryVariant: "plumber",
+						},
 					],
 				});
 			},
