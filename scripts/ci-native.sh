@@ -7,7 +7,16 @@ receipts=$(realpath -m "${DOCSMINT_CI_RECEIPTS:?Set a receipt directory outside 
 case "$receipts/" in "$PWD/"*) echo "Receipts must be outside the checkout" >&2; exit 64;; esac
 mkdir -p "$receipts"
 tmp=$(mktemp -d "$receipts/work.XXXXXXXX")
-trap 'rm -rf -- "$tmp"' EXIT
+started=$(date -u +%FT%TZ)
+finish() {
+  local status=$?
+  trap - EXIT
+  printf '%s\t%s\t%s\t%s\t%s\n' "$sha" "$(hostname)" "$started" "$(date -u +%FT%TZ)" "$status" > "$receipts/result.tsv.tmp"
+  mv -- "$receipts/result.tsv.tmp" "$receipts/result.tsv"
+  rm -rf -- "$tmp"
+  exit "$status"
+}
+trap finish EXIT
 export CI=true
 export PATH="$tmp:$HOME/.bun/bin:$PATH"
 test "$(bun --version)" = 1.4.5
