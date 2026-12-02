@@ -45,6 +45,8 @@ import type {
 
 export interface SearchRequest {
 	query: string;
+	/** Explicit full-query language expansion for an authorized category. */
+	crossLanguageExpansion?: boolean;
 	page?: number;
 	limit?: number;
 	maxGraphHops?: number;
@@ -192,19 +194,21 @@ export async function searchDocuments(
 
 	const languageMismatch =
 		plan.detectedLanguage !== "en" && plan.detectedLanguage !== "und";
+	const scopedCategory = ctx.resourceScope?.kind === "category";
+	const requestedCrossLanguage =
+		scopedCategory && request.crossLanguageExpansion === true;
+	const expandEarly = languageMismatch || requestedCrossLanguage;
 	const runExpansion = () =>
 		expand(plan, {
 			tenantScope: ctx.workspaceId ?? ctx.userId,
 			ownerId: ctx.userId,
-			...(languageMismatch && ctx.resourceScope?.kind === "category"
-				? { overlapFallbacks: true }
-				: {}),
+			...(expandEarly && scopedCategory ? { overlapFallbacks: true } : {}),
+			...(requestedCrossLanguage ? { preserveIntent: true } : {}),
 		});
-	// A language mismatch always requires expansion, regardless of fast evidence.
-	const earlyExpansionStarted = languageMismatch
-		? performance.now()
-		: undefined;
-	const earlyExpansion = languageMismatch
+	// Expand alongside lexical retrieval when a language difference is known or
+	// the catalog explicitly requests it. Related languages can share a script.
+	const earlyExpansionStarted = expandEarly ? performance.now() : undefined;
+	const earlyExpansion = expandEarly
 		? Promise.resolve()
 				.then(runExpansion)
 				.catch(() => null)
@@ -226,7 +230,7 @@ export async function searchDocuments(
 		}
 	};
 	const earlyChannels =
-		earlyExpansion && ctx.resourceScope?.kind === "category"
+		earlyExpansion && scopedCategory
 			? earlyExpansion.then((result) =>
 					result ? expandedChannels(result.plan) : [],
 				)
@@ -281,7 +285,7 @@ export async function searchDocuments(
 	let expansionAttempted = false;
 	let expansionUsed = false;
 	let expanded: ChannelResult[] = [];
-	if (!confidence.confident) {
+	if (requestedCrossLanguage || !confidence.confident) {
 		expansionAttempted = true;
 		const expandedStarted = earlyExpansionStarted ?? performance.now();
 		try {

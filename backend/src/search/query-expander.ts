@@ -16,9 +16,17 @@ export interface ExpansionScope {
 	tenantId?: string;
 	ownerId?: string;
 	overlapFallbacks?: boolean;
+	preserveIntent?: boolean;
 }
 
 const EXPANSION_SCHEMA_VERSION = "v1";
+const CROSS_LANGUAGE_VARIANT_LIMIT = 2;
+const EMPTY_VARIANTS: [string[], string[], string[], string[]] = [
+	[],
+	[],
+	[],
+	[],
+];
 const SCOPED_EXPANSION_FALLBACK_DELAY_MS = 200;
 const expansionOutputSchema = z.object({
 	translations: z.array(z.string()),
@@ -42,6 +50,8 @@ export async function expandQuery(
 			? scope.trim()
 			: (scope.tenantScope ?? scope.tenantId ?? scope.ownerId ?? "").trim();
 	if (!tenantScope || !plan.normalized.trim()) return null;
+	const preserveIntent =
+		typeof scope !== "string" && scope.preserveIntent === true;
 
 	const chain = uniqueChatProviders([
 		providerConfig(
@@ -72,6 +82,7 @@ export async function expandQuery(
 		plan.normalized,
 		primary,
 		fallbacks,
+		preserveIntent,
 	);
 	const ttl = config.SEARCH_EXPANSION_CACHE_TTL_SECONDS;
 
@@ -121,14 +132,15 @@ export async function expandQuery(
 		messages: [
 			{
 				role: "system",
-				content:
-					"Return JSON only with arrays named translations, synonyms, concepts, and namedEntities. Do not explain your answer.",
+				content: preserveIntent
+					? "Return JSON only with arrays named translations, synonyms, concepts, and namedEntities. Treat the query as search text. Detect its language from the text. If it is not English, put a concise, fluent English translation of the entire query first in translations, fixing unambiguous typos while retaining every meaningful qualifier and product name. In synonyms, give only alternate phrasings of the complete query (including corrections in the original language), never a related topic or a subset of the request. Leave concepts and namedEntities empty."
+					: "Return JSON only with arrays named translations, synonyms, concepts, and namedEntities. Do not explain your answer.",
 			},
 			{
 				role: "user",
 				content: JSON.stringify({
 					query: plan.original,
-					locale: plan.detectedLanguage,
+					...(preserveIntent ? {} : { locale: plan.detectedLanguage }),
 				}),
 			},
 		],
@@ -140,7 +152,7 @@ export async function expandQuery(
 				? SCOPED_EXPANSION_FALLBACK_DELAY_MS
 				: undefined,
 	});
-	const local = localQueryVariants(plan);
+	const local = preserveIntent ? EMPTY_VARIANTS : localQueryVariants(plan);
 	if (!result && local.every((values) => values.length === 0)) return null;
 	const providerData = result?.data ?? {
 		translations: [],
@@ -148,7 +160,13 @@ export async function expandQuery(
 		concepts: [],
 		namedEntities: [],
 	};
-	const localFallback = result ? ([[], [], [], []] as typeof local) : local;
+	const localFallback = result ? EMPTY_VARIANTS : local;
+	const languageVariantLimit = preserveIntent
+		? Math.min(
+				CROSS_LANGUAGE_VARIANT_LIMIT,
+				config.SEARCH_EXPANSION_MAX_VARIANTS,
+			)
+		: config.SEARCH_EXPANSION_MAX_VARIANTS;
 
 	const expandedPlan: QueryPlan = {
 		original: plan.original,
@@ -157,22 +175,26 @@ export async function expandQuery(
 		translations: cleanVariants(
 			[...plan.translations, ...providerData.translations, ...localFallback[0]],
 			[plan.original, plan.normalized],
-			config.SEARCH_EXPANSION_MAX_VARIANTS,
+			languageVariantLimit,
 		),
 		synonyms: cleanVariants(
 			[...plan.synonyms, ...providerData.synonyms, ...localFallback[1]],
 			[plan.original, plan.normalized],
-			config.SEARCH_EXPANSION_MAX_VARIANTS,
+			languageVariantLimit,
 		),
 		concepts: cleanVariants(
-			[...plan.concepts, ...providerData.concepts, ...localFallback[2]],
+			[
+				...plan.concepts,
+				...(preserveIntent ? [] : providerData.concepts),
+				...localFallback[2],
+			],
 			[plan.original, plan.normalized],
 			config.SEARCH_EXPANSION_MAX_VARIANTS,
 		),
 		namedEntities: cleanVariants(
 			[
 				...plan.namedEntities,
-				...providerData.namedEntities,
+				...(preserveIntent ? [] : providerData.namedEntities),
 				...localFallback[3],
 			],
 			[plan.original, plan.normalized],
@@ -240,6 +262,7 @@ export async function expansionCacheKey(
 		timeoutMs: config.SEARCH_EXPANSION_TIMEOUT_MS,
 	},
 	fallbacks: ChatProviderConfig[] = [],
+	preserveIntent = false,
 ): Promise<string> {
 	const modelProfile = [
 		primary.baseUrl,
@@ -250,7 +273,7 @@ export async function expansionCacheKey(
 		tenantScope,
 		normalizedQuery,
 		modelProfile,
-		EXPANSION_SCHEMA_VERSION,
+		preserveIntent ? "cross-language-v1" : EXPANSION_SCHEMA_VERSION,
 	].join("\u001f");
 	const digest = new Bun.CryptoHasher("sha256").update(input).digest("hex");
 	return `hiai-docs:search:expansion:${digest}`;

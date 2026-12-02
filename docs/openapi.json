@@ -3,7 +3,7 @@
   "info": {
     "title": "DocsMint API",
     "description": "Self-hosted AI-native knowledge workspace and installable PWA with hybrid search, GraphRAG, REST, SDK, CLI, and MCP access for people and AI agents.",
-    "version": "2.2.8",
+    "version": "2.2.9",
     "contact": {
       "name": "HiAi-gg",
       "url": "https://github.com/HiAi-gg/docsmint"
@@ -6564,6 +6564,17 @@
             "schema": {
               "type": "boolean",
               "default": false
+            },
+            "required": false
+          },
+          {
+            "name": "queryExpansion",
+            "in": "query",
+            "description": "Use cross_language with a category-scoped read credential to expand the complete query before ranking, even when the initial language shares the catalog's script. Cross-language queries are limited to 200 characters.",
+            "schema": {
+              "type": "string",
+              "enum": ["auto", "cross_language"],
+              "default": "auto"
             },
             "required": false
           },

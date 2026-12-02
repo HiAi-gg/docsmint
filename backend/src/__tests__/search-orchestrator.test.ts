@@ -5,6 +5,7 @@ import { config } from "../lib/config";
 import { getMetrics, METRIC_NAMES, resetMetrics } from "../lib/metrics";
 import {
 	resolveSearchEmbedding,
+	type SearchAdapterOptions,
 	SearchUnavailableError,
 	searchDocuments,
 } from "../search/orchestrator";
@@ -301,6 +302,58 @@ describe("automatic GraphRAG search orchestration", () => {
 		expect(expand).not.toHaveBeenCalled();
 		expect(graph).toHaveBeenCalledTimes(1);
 		expect(response.items[0]?.documentId).toBe("doc-1");
+	});
+
+	test("expands a shared-script query despite confident fast hits for an opted-in category", async () => {
+		const categoryId = "00000000-0000-4000-8000-000000000002";
+		const scoped: TenantContext = {
+			...ctx,
+			resourceScope: { kind: "category", categoryId, permissions: ["read"] },
+		};
+		const started = Promise.withResolvers<void>();
+		const expand = mock(async (plan: QueryPlan) => {
+			started.resolve();
+			return expansion(plan, ["interface design"]);
+		});
+		const retrieveExpanded: NonNullable<
+			SearchAdapterOptions["retrieveExpanded"]
+		> = async (tenant, plan, options) => {
+			expect(tenant).toBe(scoped);
+			expect(plan.translations).toEqual(["interface design"]);
+			expect(options?.categoryId).toBe(categoryId);
+			expect(options?.documentIds).toEqual(["design", "partial"]);
+			return channels({
+				expanded_fts: [candidate("design", "expanded_fts")],
+			});
+		};
+		const result = await searchDocuments(
+			scoped,
+			{
+				query: "diseño de interfaces",
+				crossLanguageExpansion: true,
+				authorizedCategoryId: categoryId,
+				documentIds: ["design", "partial"],
+				rerankEnabled: false,
+			},
+			{
+				retrieveFast: async () => {
+					await started.promise;
+					return channels({
+						fuzzy: [candidate("partial", "fuzzy")],
+						vector: [candidate("partial", "vector", 1, 0.9)],
+					});
+				},
+				expand,
+				retrieveExpanded,
+				retrieveGraph: async () => [],
+			},
+		);
+		expect(expand).toHaveBeenCalledTimes(1);
+		expect(expand.mock.calls[0]?.[0].detectedLanguage).toBe("en");
+		expect(result.diagnostics.expansionUsed).toBe(true);
+		expect(result.items.some((item) => item.documentId === "design")).toBe(
+			true,
+		);
 	});
 
 	test("starts Russian expansion alongside initial retrieval and runs expanded channels once", async () => {
