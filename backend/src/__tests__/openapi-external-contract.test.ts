@@ -124,7 +124,7 @@ describe("OpenAPI external integration contract", () => {
 		});
 	});
 	test("tracks the release version and critical SDK, CLI, and MCP routes", () => {
-		expect(spec.info.version).toBe("2.2.6");
+		expect(spec.info.version).toBe("2.2.7");
 		for (const [method, path] of requiredOperations) {
 			expect(
 				spec.paths[path]?.[method],

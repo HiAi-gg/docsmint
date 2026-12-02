@@ -210,6 +210,28 @@ export async function searchDocuments(
 				.catch(() => null)
 		: undefined;
 
+	// Scoped cross-language searches always consume the expanded channels. Their
+	// authorized inputs do not depend on first-pass candidates or confidence.
+	const expandedChannels = async (expandedPlan: QueryPlan) => {
+		try {
+			return await retrieveExpanded(ctx, expandedPlan, {
+				limit: rankingWindow,
+				documentIds: request.documentIds,
+				categoryId: request.authorizedCategoryId ?? request.filters?.categoryId,
+				filters: request.filters,
+				getEmbedding: getCachedEmbedding,
+			});
+		} catch {
+			return [];
+		}
+	};
+	const earlyChannels =
+		earlyExpansion && ctx.resourceScope?.kind === "category"
+			? earlyExpansion.then((result) =>
+					result ? expandedChannels(result.plan) : [],
+				)
+			: undefined;
+
 	let fast: ChannelResult[];
 	const fastStarted = performance.now();
 	try {
@@ -268,18 +290,7 @@ export async function searchDocuments(
 				expansionUsed = true;
 				expandedPlan = expansion.plan;
 				expansionModel = expansion.model;
-				try {
-					expanded = await retrieveExpanded(ctx, expandedPlan, {
-						limit: rankingWindow,
-						documentIds: request.documentIds,
-						categoryId:
-							request.authorizedCategoryId ?? request.filters?.categoryId,
-						filters: request.filters,
-						getEmbedding: getCachedEmbedding,
-					});
-				} catch {
-					expanded = [];
-				}
+				expanded = await (earlyChannels ?? expandedChannels(expandedPlan));
 			}
 		} catch {
 			// Expansion is optional; fast-pass results remain valid.
@@ -445,6 +456,7 @@ export async function searchDocuments(
 	// A single translated term in a category is a lookup. Rank fusion alone
 	// cannot distinguish a nearest vector neighbour from an actual term match.
 	if (
+		config.SEARCH_TRANSLATED_CATEGORY_MATCH === "lexical" &&
 		request.authorizedCategoryId &&
 		languageMismatch &&
 		/^\p{L}+$/u.test(plan.normalized) &&

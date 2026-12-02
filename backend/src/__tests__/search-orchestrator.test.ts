@@ -1,6 +1,7 @@
 import { describe, expect, mock, test } from "bun:test";
 import type { TenantContext } from "@hiai-docs/db/with-tenant";
 import type { EmbeddingResult } from "../embedding/result";
+import { config } from "../lib/config";
 import { getMetrics, METRIC_NAMES, resetMetrics } from "../lib/metrics";
 import {
 	resolveSearchEmbedding,
@@ -330,6 +331,60 @@ describe("automatic GraphRAG search orchestration", () => {
 		expect(response.diagnostics.expansionUsed).toBe(true);
 		expect(response.diagnostics.crossLanguageSuccess).toBe(true);
 		expect(response.items[0]?.documentId).toBe("doc-2");
+	});
+
+	test("starts scoped expanded retrieval before the initial channels finish and retains their scope", async () => {
+		const categoryId = "00000000-0000-4000-8000-000000000002";
+		const scoped: TenantContext = {
+			...ctx,
+			resourceScope: { kind: "category", categoryId, permissions: ["read"] },
+		};
+		const started = Promise.withResolvers<void>();
+		const expanded = mock(
+			async (
+				tenant: TenantContext,
+				_plan: QueryPlan,
+				options?: { categoryId?: string; documentIds?: string[] },
+			) => {
+				expect(tenant).toBe(scoped);
+				expect(options?.categoryId).toBe(categoryId);
+				expect(options?.documentIds).toEqual(["doc-1"]);
+				started.resolve();
+				return channels({
+					expanded_fts: [
+						{
+							...candidate("doc-1", "expanded_fts"),
+							queryVariant: "plumber",
+						},
+						{
+							...candidate("foreign", "expanded_fts"),
+							queryVariant: "plumber",
+						},
+					],
+				});
+			},
+		);
+		const result = await searchDocuments(
+			scoped,
+			{
+				query: "сантехнег",
+				limit: 10,
+				authorizedCategoryId: categoryId,
+				documentIds: ["doc-1"],
+				rerankEnabled: false,
+				graphEnabled: false,
+			},
+			{
+				retrieveFast: async () => {
+					await started.promise;
+					return channels({});
+				},
+				expand: async (plan) => expansion(plan, ["plumber"]),
+				retrieveExpanded: expanded,
+			},
+		);
+		expect(expanded).toHaveBeenCalledTimes(1);
+		expect(result.items.map((item) => item.documentId)).toEqual(["doc-1"]);
 	});
 
 	test("retrieves a language-list document when query embeddings are unavailable", async () => {
@@ -728,8 +783,8 @@ describe("optional cross-encoder rerank", () => {
 	});
 });
 
-test("scoped translated term keeps plumbing evidence and drops unrelated nearest neighbours", async () => {
-	const result = await searchDocuments(
+async function translatedPlumbingSearch() {
+	return searchDocuments(
 		ctx,
 		{
 			query: "сантехнег",
@@ -752,6 +807,25 @@ test("scoped translated term keeps plumbing evidence and drops unrelated nearest
 				}),
 		},
 	);
-	expect(result.items.map((item) => item.documentId)).toEqual(["pipe-repair"]);
-	expect(result.total).toBe(1);
+}
+
+test("scoped translated lookup honours the configured evidence policy", async () => {
+	const previous = config.SEARCH_TRANSLATED_CATEGORY_MATCH;
+	try {
+		config.SEARCH_TRANSLATED_CATEGORY_MATCH = "lexical";
+		const strict = await translatedPlumbingSearch();
+		expect(strict.items.map((item) => item.documentId)).toEqual([
+			"pipe-repair",
+		]);
+		expect(strict.total).toBe(1);
+		config.SEARCH_TRANSLATED_CATEGORY_MATCH = "hybrid";
+		const hybrid = await translatedPlumbingSearch();
+		expect(hybrid.items.map((item) => item.documentId).sort()).toEqual([
+			"pipe-repair",
+			"technical-debt",
+		]);
+		expect(hybrid.total).toBe(2);
+	} finally {
+		config.SEARCH_TRANSLATED_CATEGORY_MATCH = previous;
+	}
 });

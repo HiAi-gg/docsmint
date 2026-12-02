@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.7 - 2026-12-02
+
+- Category-scoped multilingual search starts translated retrieval alongside the initial retrieval channels. Every channel uses the same workspace and category restrictions.
+- Operators can choose lexical evidence or hybrid ranking for translated single-term category searches with `SEARCH_TRANSLATED_CATEGORY_MATCH`. The OSS default is `lexical`. Set `hybrid` to preserve the ranking used by 2.2.5.
+- Upgrade cross-spawn to 7.1.2 in the backend image.
+
 ## 2.2.5 - 2026-11-30
 
 - Update the SvelteKit 3 frontend, SDK, API and build dependencies.
