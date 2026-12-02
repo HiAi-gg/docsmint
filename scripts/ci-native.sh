@@ -48,7 +48,7 @@ echo 'Frozen Install, Security, Version, Workflow, and Evidence'
     bun run release:check:secrets
   )
   (
-    bun run scripts/release-version-validator.ts "main"
+    bun run scripts/release-version-validator.ts "v$(node -p "require('./package.json').version")"
   )
   (
     bun run release:check:workflow
