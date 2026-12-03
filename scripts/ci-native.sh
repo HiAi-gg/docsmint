@@ -29,6 +29,8 @@ scan_image() {
   docker save "hiai-docs/$component:ci-$sha" -o "$tmp/$component.tar"
   docker run --rm -v "$tmp:/scan:ro" -v "$receipts:/reports" -v docsmint-trivy-db:/root/.cache/trivy "$scanner" image \
     --input "/scan/$component.tar" --scanners vuln --format sarif --ignore-unfixed --severity CRITICAL,HIGH --output "/reports/trivy-$component.sarif"
+  docker run --rm -v "$tmp:/scan:ro" -v "$receipts:/reports" -v docsmint-trivy-db:/root/.cache/trivy "$scanner" image \
+    --input "/scan/$component.tar" --scanners vuln --format json --ignore-unfixed --severity CRITICAL --output "/reports/trivy-$component-critical.json"
   rm -- "$tmp/$component.tar"
 }
 

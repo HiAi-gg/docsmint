@@ -21,7 +21,7 @@ ssh_build=(ssh -n -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeou
 receipt_path="/var/lib/docsmint-ci/jobs/$job/receipts"
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
-for file in result.tsv package.sha512 package.tgz trivy-api.sarif trivy-web.sarif; do
+for file in result.tsv package.sha512 package.tgz trivy-api.sarif trivy-web.sarif trivy-api-critical.json trivy-web-critical.json; do
   "${ssh_build[@]}" "cat '$receipt_path/$file'" > "$scratch/$file"
 done
 test "$(wc -l < "$scratch/result.tsv")" -eq 1
@@ -32,6 +32,9 @@ tar -xOf "$scratch/package.tgz" package/package.json |
   jq -e --arg version "$version" '.name == "@hiai-gg/docsmint" and .version == $version' >/dev/null
 for report in "$scratch"/trivy-*.sarif; do
   jq -e '[.runs[].results[] | select(.ruleId | IN("CVE-2026-107494", "CVE-2026-124709", "CVE-2026-140044"))] | length == 0' "$report" >/dev/null
+done
+for report in "$scratch"/trivy-*-critical.json; do
+  jq -e '(.Results | type == "array") and ([.Results[] | .Vulnerabilities[]?] | length == 0)' "$report" >/dev/null
 done
 
 registry_version="https://registry.npmjs.org/@hiai-gg%2fdocsmint/$version"
@@ -58,4 +61,8 @@ case "$status" in
     ;;
   *) printf 'Unexpected npm status %s\n' "$status" >&2; exit 65 ;;
 esac
+tarball_url=$(jq -er '.dist.tarball' "$scratch/npm.json")
+[[ "$tarball_url" == https://registry.npmjs.org/@hiai-gg/docsmint/-/* ]]
+published_integrity="sha512-$(curl -fsS --max-time 45 "$tarball_url" | openssl dgst -sha512 -binary | openssl base64 -A)"
+[[ "$published_integrity" == "$integrity" ]]
 bun scripts/publish-native-registry.ts publish
