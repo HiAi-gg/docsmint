@@ -93,7 +93,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
-COPY init.sql /docker-entrypoint-initdb.d/00-extensions.sql
+COPY --chmod=0644 init.sql /docker-entrypoint-initdb.d/00-extensions.sql
 COPY 01-runtime-role.sh /docker-entrypoint-initdb.d/01-runtime-role.sh
 RUN chmod 0755 /docker-entrypoint-initdb.d/01-runtime-role.sh
 
