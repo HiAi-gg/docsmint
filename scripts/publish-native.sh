@@ -3,11 +3,11 @@
 set -Eeuo pipefail
 umask 077
 cd "$(git rev-parse --show-toplevel)"
-sha=${1:?Usage: publish-native.sh <main-sha> <BUILD-01-job-id> [--publish]}
+sha=${1:?Usage: publish-native.sh <main-sha> <BUILD-01-job-id> [--publish|--resume]}
 job=${2:?Successful BUILD-01 job required}
 mode=${3:---check}
 [[ "$sha" =~ ^[0-9a-f]{40}$ && "$job" =~ ^oss-$sha-[0-9]{8}T[0-9]{6}Z$ ]]
-[[ "$mode" == --check || "$mode" == --publish ]]
+[[ "$mode" == --check || "$mode" == --publish || "$mode" == --resume ]]
 [[ "$(git rev-parse HEAD)" == "$sha" && -z "$(git status --porcelain)" ]]
 [[ "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" == "$sha" ]]
 version=$(jq -er .version package.public.json)
@@ -47,22 +47,46 @@ fi
 : "${DOCSMINT_MCP_GITHUB_TOKEN_FILE:?Use the stored GitHub organization-owner PAT for MCP publishing}"
 bun scripts/publish-native-registry.ts preflight
 
-status=$(curl -sS --max-time 30 -o "$scratch/npm.json" -w '%{http_code}' "$registry_version")
-case "$status" in
-  200) jq -e --arg integrity "$integrity" '.dist.integrity == $integrity' "$scratch/npm.json" >/dev/null ;;
-  404)
-    npm whoami --registry https://registry.npmjs.org >/dev/null
-    npm publish "$scratch/package.tgz" --registry https://registry.npmjs.org --access public --ignore-scripts
-    for attempt in $(seq 1 36); do
-      if curl -fsS --max-time 15 "$registry_version" > "$scratch/npm.json"; then break; fi
-      sleep 5
-    done
-    jq -e --arg integrity "$integrity" '.dist.integrity == $integrity' "$scratch/npm.json" >/dev/null
-    ;;
-  *) printf 'Unexpected npm status %s\n' "$status" >&2; exit 65 ;;
-esac
+read_registry() {
+  local url=$1 out=$2
+  curl -sS --max-time 30 -H 'Cache-Control: no-cache' -o "$out" -w '%{http_code}' \
+    "$url?docsmint_verify=$(date +%s)" || true
+}
+
+wait_for_public_readback() {
+  local url=$1 out=$2 deadline=$3 status
+  while (( SECONDS < deadline )); do
+    status=$(read_registry "$url" "$out")
+    case "$status" in
+      200) return 0 ;;
+      000|404|429|5??) sleep 10 ;;
+      *) printf 'Unexpected npm readback status %s\n' "$status" >&2; return 65 ;;
+    esac
+  done
+  printf 'npm readback did not converge. Retry with --resume after the artifact becomes visible.\n' >&2
+  return 75
+}
+
+if [[ "$mode" == --publish ]]; then
+  status=$(read_registry "$registry_version" "$scratch/npm.json")
+  case "$status" in
+    200) ;;
+    404)
+      npm whoami --registry https://registry.npmjs.org >/dev/null
+      npm publish "$scratch/package.tgz" --registry https://registry.npmjs.org \
+        --access public --ignore-scripts --browser=false
+      printf 'npm accepted %s. Waiting for public verification.\n' "$version"
+      ;;
+    *) printf 'Unexpected npm status %s\n' "$status" >&2; exit 65 ;;
+  esac
+fi
+
+deadline=$((SECONDS + 900))
+wait_for_public_readback "$registry_version" "$scratch/npm.json" "$deadline"
+jq -e --arg integrity "$integrity" '.dist.integrity == $integrity' "$scratch/npm.json" >/dev/null
 tarball_url=$(jq -er '.dist.tarball' "$scratch/npm.json")
 [[ "$tarball_url" == https://registry.npmjs.org/@hiai-gg/docsmint/-/* ]]
-published_integrity="sha512-$(curl -fsS --max-time 45 "$tarball_url" | openssl dgst -sha512 -binary | openssl base64 -A)"
+wait_for_public_readback "$tarball_url" "$scratch/published.tgz" "$deadline"
+published_integrity="sha512-$(openssl dgst -sha512 -binary "$scratch/published.tgz" | openssl base64 -A)"
 [[ "$published_integrity" == "$integrity" ]]
 bun scripts/publish-native-registry.ts publish
