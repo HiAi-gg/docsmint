@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.2.10] - 2026-12-03
+
+- Update BusyBox and the OpenSSL runtime libraries in the API and web images.
+- Verify the BUILD-01 npm artifact before native npm and MCP Registry publication.
+
 ## 2.2.7 - 2026-12-02
 
 - Category-scoped multilingual search starts translated retrieval alongside the initial retrieval channels. Every channel uses the same workspace and category restrictions.
