@@ -1,4 +1,6 @@
 FROM oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b AS base
+# Apply security fixes from the pinned Alpine release branch.
+RUN apk upgrade --no-cache busybox libcrypto3 libssl3
 WORKDIR /app
 
 FROM base AS deps
