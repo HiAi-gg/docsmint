@@ -117,6 +117,10 @@ echo 'Clean Bun Consumer'
   )
   (
     bun run scripts/verify-packed-package.ts
+    mapfile -t tarballs < <(find build -path 'build/packed-package-*/tarballs/hiai-gg-docsmint-*.tgz')
+    [[ ${#tarballs[@]} == 1 ]]
+    install -m 0600 "${tarballs[0]}" "$receipts/package.tgz"
+    (cd "$receipts" && sha512sum package.tgz > package.sha512)
   )
   (
     bash scripts/test-public-package-consumer.sh
