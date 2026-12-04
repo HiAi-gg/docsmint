@@ -1,5 +1,9 @@
 # Changelog
 
+## [2.2.11] - 2026-12-04
+
+- Add readable titles to the 24 standard DocsMint MCP tools.
+
 ## [2.2.10] - 2026-12-03
 
 - Update BusyBox and the OpenSSL runtime libraries in the API and web images.
