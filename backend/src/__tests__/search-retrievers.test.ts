@@ -86,7 +86,7 @@ describe("owner-scoped retrieval channels", () => {
 		expect(vectorSql).toContain(
 			"de.generation_id = d.active_embedding_generation",
 		);
-		expect(vectorSql).toContain("WITH RECURSIVE ancestors");
+		expect(vectorSql).toContain("WITH RECURSIVE visible_folders");
 	});
 
 	test("rejects adapter candidates outside a restricted category allow-list before ranking", async () => {
@@ -170,7 +170,12 @@ describe("owner-scoped retrieval channels", () => {
 			rendered.every((query) => query.includes("d.workspace_id = $")),
 		).toBe(true);
 		expect(
-			rendered.every((query) => query.includes("WITH RECURSIVE ancestors")),
+			rendered.every((query) =>
+				query.includes("WITH RECURSIVE visible_folders"),
+			),
+		).toBe(true);
+		expect(
+			rendered.every((query) => query.includes("child.category_id IS NULL")),
 		).toBe(true);
 	});
 

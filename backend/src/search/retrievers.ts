@@ -6,7 +6,7 @@ import type { EmbeddingResult } from "../embedding/result";
 import { EMBEDDING_NORM_EPSILON } from "../embedding/validation";
 import { config } from "../lib/config";
 import {
-	effectiveDocumentCategorySql,
+	effectiveDocumentCategorySetCondition,
 	tenantOwnerSql,
 } from "../lib/content-access";
 import { documentTagCondition } from "../lib/document-list-query";
@@ -427,7 +427,7 @@ function buildRetrievalScope(
 		? sql`AND d.id = ANY(${sql.param(options.documentIds)}::uuid[])`
 		: sql``;
 	const category = options.categoryId
-		? sql`AND ${effectiveDocumentCategorySql("d", ctx, options.categoryId)}`
+		? sql`AND ${effectiveDocumentCategorySetCondition(sql`d.category_id`, sql`d.folder_id`, ctx, options.categoryId)}`
 		: sql``;
 	const folder = options.filters?.folderId
 		? sql`AND d.folder_id = ${options.filters.folderId}`

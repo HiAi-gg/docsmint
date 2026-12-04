@@ -10,7 +10,7 @@ import { config } from "../../lib/config";
 import {
 	type ContentAccess,
 	canAccessContent,
-	effectiveDocumentCategoryCondition,
+	effectiveDocumentCategorySetCondition,
 	effectiveDocumentCategoryValue,
 	resolveContentAccess,
 	tenantOwnerCondition,
@@ -516,7 +516,7 @@ async function loadCategoryDocumentIds(
 						access.ctx,
 					),
 					isNull(documents.deletedAt),
-					effectiveDocumentCategoryCondition(
+					effectiveDocumentCategorySetCondition(
 						documents.categoryId,
 						documents.folderId,
 						access.ctx,
