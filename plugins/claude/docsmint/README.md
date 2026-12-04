@@ -13,7 +13,8 @@ Use your DocsMint Cloud account and authorize Claude through DocsMint. Choose th
 | Search and read | “Find our onboarding guide in DocsMint and summarize it with source links.” |
 | Organize | “Show the DocsMint folders and tags for the launch project.” |
 | Create | “Save these meeting notes as a new document in the authorized Project Orion folder.” |
-| Edit and verify | “Read the release checklist, take a snapshot, add the two approved tasks, and verify the saved Markdown.” |
+| Append to a journal | “Add these two approved updates to the release journal and verify both entries.” |
+| Edit one passage | “Replace the confirmed support hours in the release checklist and verify the updated passage.” |
 | Attachments | “Check whether the project brief's attached diagram is accessible.” |
 | Versions and trash | “Show available versions of the project brief so I can choose a revision to restore.” |
 

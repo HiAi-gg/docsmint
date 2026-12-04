@@ -16,6 +16,9 @@ Use the DocsMint connector with the workspace, categories, and permissions autho
 ## Create, edit, and organize
 
 - Create a document only in the requested destination. Read an existing document before editing, preserve unrelated content, and use a snapshot before a substantial rewrite. Reread after saving to check the result.
+- Use `append_document_entry` for a short new entry in an existing journal. Give each entry a stable `operationId`. For concurrent entries that can be added independently, omit `expectedUpdatedAt` so DocsMint appends each entry in commit order.
+- Use `patch_document_markdown` to replace one exact passage that occurs only once. Pass the document's current `updatedAt` as `expectedUpdatedAt` and supply a stable `operationId`. If the revision conflicts, read the latest version and review the intended edit before making a new attempt.
+- After a timeout, retry either operation with the same arguments and `operationId` to recover its receipt. Verify the saved entry or passage by reading the document.
 - Resolve folder, category, and tag identifiers before moving or tagging content. Review the target and intended changes before running a batch that writes data.
 - Use `get_document_index_status` to diagnose retrieval of a known document. Refresh its index only when needed.
 

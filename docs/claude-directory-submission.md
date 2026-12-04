@@ -28,12 +28,12 @@ DocsMint brings your team’s knowledge into Claude. Search project notes and de
 
 - Find a project brief and summarize it with source references.
 - Save approved meeting notes in the project folder.
-- Review an existing document, take a snapshot, and apply a requested edit.
+- Add an entry to an existing journal or update one unique passage in a document when the corresponding tool is available.
 - Inspect attachments or recover a previous revision when authorized.
 
 **Publisher and claims to review**
 
-Confirm the publisher name and review contact with the person submitting. Use the data handling questions to describe workspace content, including the possibility of user-provided personal data. The bundle stores no account data itself. DocsMint retains workspace content according to its service policies, and Claude handles conversation content under its own policies. Confirm retention wording with the service owner and complete the portal's policy acknowledgements at submission time.
+Use the DocsMint publisher name and `hi@docsmint.com` as the review contact. Use the data handling questions to describe workspace content, including the possibility of user-provided personal data. The bundle stores no account data itself. DocsMint retains workspace content according to its service policies, and Claude handles conversation content under its own policies. Confirm retention wording with the service owner and complete the portal's policy acknowledgements at submission time.
 
 ## Plugin bundle application
 
@@ -55,6 +55,7 @@ Use a seeded test workspace with sample documents, a separate denied category, s
 | Tool metadata | Capture live tools/list. Each tool has a title and the applicable hint. Check mutation annotations against Claude's rules, especially mixed create/update and batch tools. |
 | Search, reads, structure, graph | Query known sample data, read source Markdown, browse entities and scope, and verify denied-category access is refused. |
 | Write workflows | Create and update a fixture, inspect index health, organize with folders/categories/tags, verify snapshots and version restore, and check actual write permissions. |
+| Journal and fragment edits | On DocsMint Cloud 2.4.0 or later, append two independent entries to a fixture, retry an identical operation, and verify the saved order and receipt. Patch one unique passage, verify the rest of the document and its history, and check that a stale revision is rejected. |
 | Attachments | Upload one and several sample images using available tools, then verify returned references and attachment access. |
 | Trash, batches and other exposed tools | Exercise every discovered tool in MCP Inspector and Claude, including destructive actions on disposable fixtures only. Check whether template tools are exposed to the submission account and exercise them if present. |
 | Bundle | Load the package in Claude Code, validate in the directory portal, and compare a representative workflow with and without the workspace skill. Check supported surfaces before claiming compatibility. |
