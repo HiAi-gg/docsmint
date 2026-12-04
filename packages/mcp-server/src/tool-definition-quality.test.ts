@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
-import { capabilityCatalog } from './capabilities.js';
+import { capabilityCatalog, toolTitles } from './capabilities.js';
 import { createDocsmintMcpServer } from './server.js';
 
 const readOnly = new Set([
@@ -31,6 +31,8 @@ describe('DocsMint MCP tool definitions', () => {
   test('publishes exactly one meaningful tool per compact capability', async () => {
     const tools = await listTools();
     expect(tools.map(tool => tool.name)).toEqual([...capabilityCatalog.tools]);
+    expect(tools.map(tool => tool.title)).toEqual(capabilityCatalog.tools.map(name => toolTitles[name]));
+    expect(new Set(tools.map(tool => tool.title)).size).toBe(tools.length);
     for (const tool of tools) {
       expect(tool.description?.length, tool.name).toBeGreaterThan(45);
       expect(tool.outputSchema, tool.name).toBeDefined();

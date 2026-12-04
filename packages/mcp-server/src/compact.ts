@@ -3,7 +3,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { HiaiDocsError, type HiaiDocsClient } from './client.js';
 import { toolOutputSchemas } from './output-schemas.js';
-import type { capabilityCatalog } from './capabilities.js';
+import { toolTitles, type capabilityCatalog } from './capabilities.js';
 import { registerBatchAndWorkspaceCapabilities } from './batch-workspace.js';
 import { withClientRoutingSchema } from './client-routing-schema.js';
 
@@ -37,7 +37,7 @@ function required<T>(value: T | undefined, name: string): T {
 
 export function registerCompactCapabilities(server: McpServer, client: HiaiDocsClient, wrap: Wrapper): void {
   function register<Schema extends z.ZodType>(name: ToolName, description: string, inputSchema: Schema, annotations: typeof read | typeof write | typeof destructive, handler: (input: z.infer<Schema>) => Promise<unknown>): void {
-    server.registerTool(name, { description, inputSchema: captureMcpInputSchema(server, name, withClientRoutingSchema(inputSchema)), outputSchema: toolOutputSchemas[name], annotations }, wrap(name, handler, toolOutputSchemas[name]) as never);
+    server.registerTool(name, { title: toolTitles[name], description, inputSchema: captureMcpInputSchema(server, name, withClientRoutingSchema(inputSchema)), outputSchema: toolOutputSchemas[name], annotations }, wrap(name, handler, toolOutputSchemas[name]) as never);
   }
 
   register('find_documents', 'Find readable documents in the active scope. Use mode=list for paginated browsing or literal text filtering. Use mode=search for ranked text, typo-tolerant titles and semantic matches. Both modes support folder, effective category and tag filters.', z.discriminatedUnion('mode', [
