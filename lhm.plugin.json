@@ -1168,7 +1168,8 @@
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      }
+      },
+      "title": "Find documents"
     },
     {
       "name": "read_document",
@@ -1572,7 +1573,8 @@
             "additionalProperties": false
           }
         ]
-      }
+      },
+      "title": "Read a document"
     },
     {
       "name": "save_document",
@@ -2018,7 +2020,8 @@
             "additionalProperties": false
           }
         ]
-      }
+      },
+      "title": "Create or update a document"
     },
     {
       "name": "upload_document_image",
@@ -2122,7 +2125,8 @@
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
-      }
+      },
+      "title": "Upload an image to a document"
     },
     {
       "name": "check_document_attachments",
@@ -2239,7 +2243,8 @@
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      }
+      },
+      "title": "Check document attachments"
     },
     {
       "name": "delete_document",
@@ -2292,7 +2297,8 @@
           "deleted"
         ],
         "additionalProperties": {}
-      }
+      },
+      "title": "Move a document to trash"
     },
     {
       "name": "list_workspace_structure",
@@ -3150,7 +3156,8 @@
             "additionalProperties": {}
           }
         }
-      }
+      },
+      "title": "Browse workspace structure"
     },
     {
       "name": "save_folder",
@@ -3566,7 +3573,8 @@
             "additionalProperties": {}
           }
         }
-      }
+      },
+      "title": "Create or update a folder"
     },
     {
       "name": "delete_folder",
@@ -3619,7 +3627,8 @@
           "deleted"
         ],
         "additionalProperties": {}
-      }
+      },
+      "title": "Delete a folder"
     },
     {
       "name": "save_category",
@@ -3905,7 +3914,8 @@
             "additionalProperties": false
           }
         ]
-      }
+      },
+      "title": "Create or update a category"
     },
     {
       "name": "delete_category",
@@ -3958,7 +3968,8 @@
           "deleted"
         ],
         "additionalProperties": {}
-      }
+      },
+      "title": "Delete a category"
     },
     {
       "name": "save_tag",
@@ -4190,7 +4201,8 @@
             "additionalProperties": false
           }
         ]
-      }
+      },
+      "title": "Create or update a tag"
     },
     {
       "name": "delete_tag",
@@ -4243,7 +4255,8 @@
           "deleted"
         ],
         "additionalProperties": {}
-      }
+      },
+      "title": "Delete a tag"
     },
     {
       "name": "set_document_tag",
@@ -4376,7 +4389,8 @@
             "additionalProperties": false
           }
         ]
-      }
+      },
+      "title": "Add or remove a document tag"
     },
     {
       "name": "create_snapshot",
@@ -4472,7 +4486,8 @@
           "createdAt"
         ],
         "additionalProperties": {}
-      }
+      },
+      "title": "Save a document snapshot"
     },
     {
       "name": "restore_document_version",
@@ -4608,7 +4623,8 @@
           "updatedAt"
         ],
         "additionalProperties": {}
-      }
+      },
+      "title": "Restore a document version"
     },
     {
       "name": "explore_graph",
@@ -4914,7 +4930,8 @@
             "additionalProperties": false
           }
         ]
-      }
+      },
+      "title": "Explore the knowledge graph"
     },
     {
       "name": "get_document_index_status",
@@ -5184,7 +5201,8 @@
           "pipeline"
         ],
         "additionalProperties": {}
-      }
+      },
+      "title": "Check document index status"
     },
     {
       "name": "refresh_document_index",
@@ -5238,7 +5256,8 @@
           "deduplicated"
         ],
         "additionalProperties": {}
-      }
+      },
+      "title": "Refresh a document index"
     },
     {
       "name": "list_trash",
@@ -5421,7 +5440,8 @@
             "additionalProperties": false
           }
         ]
-      }
+      },
+      "title": "Browse trash"
     },
     {
       "name": "restore_trashed_document",
@@ -5468,7 +5488,8 @@
           "success"
         ],
         "additionalProperties": {}
-      }
+      },
+      "title": "Restore a document from trash"
     },
     {
       "name": "permanently_delete_document",
@@ -5521,7 +5542,8 @@
           "deleted"
         ],
         "additionalProperties": {}
-      }
+      },
+      "title": "Permanently delete a document"
     },
     {
       "name": "batch_documents",
@@ -6190,7 +6212,8 @@
           "results"
         ],
         "additionalProperties": {}
-      }
+      },
+      "title": "Update selected documents in bulk"
     },
     {
       "name": "get_workspace_item",
@@ -6556,7 +6579,8 @@
             "additionalProperties": {}
           }
         }
-      }
+      },
+      "title": "Read a workspace item"
     }
   ],
   "prompts": [
