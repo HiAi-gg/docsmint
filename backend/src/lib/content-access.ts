@@ -77,6 +77,36 @@ function inheritedFolderCategorySql(
 	)`;
 }
 
+/** Resolve a fixed category's descendant set once for a multi-document query. */
+export function effectiveDocumentCategorySetCondition(
+	documentCategory: AnyColumn | SQL,
+	documentFolderId: AnyColumn | SQL,
+	ctx: TenantContext,
+	categoryId: string,
+): SQL {
+	return sql`(
+		${documentCategory} = ${categoryId}
+		OR (
+			${documentCategory} IS NULL
+			AND ${documentFolderId} IN (
+				WITH RECURSIVE visible_folders AS (
+					SELECT root.id
+					FROM folders root
+					WHERE root.category_id = ${categoryId}
+						AND ${tenantOwnerSql("root", ctx)}
+					UNION
+					SELECT child.id
+					FROM folders child
+					JOIN visible_folders ON child.parent_id = visible_folders.id
+					WHERE child.category_id IS NULL
+						AND ${tenantOwnerSql("child", ctx)}
+				)
+				SELECT id FROM visible_folders
+			)
+		)
+	)`;
+}
+
 /** Raw-SQL equivalent for recursive queries that use explicit table aliases. */
 export function effectiveDocumentCategorySql(
 	documentAlias: string,
