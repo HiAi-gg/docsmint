@@ -1,0 +1,12 @@
+[Unit]
+Description=Publish certified DocsMint OSS release tags to npm and MCP Registry
+After=docsmint-native-ci.service
+ConditionPathExists=%h/.config/docsmint-release/npm-direct-publish-token
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=%h/.config/docsmint-ci/dispatch.env
+ExecStart=%h/.local/lib/docsmint-ci/publish-native-on-tag.sh --publish
+TimeoutStartSec=25min
+UMask=0077

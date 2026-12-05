@@ -178,3 +178,18 @@ Set `DOCSMINT_CI_RECEIPTS` to an absolute directory outside the checkout and run
 For an OSS release, run `scripts/publish-native.sh <main-sha> <BUILD-01-job-id>` to verify the exact packed npm artifact and scan reports. Add `--publish` from the exact annotated release checkout after configuring npm publishing authorization and `DOCSMINT_MCP_GITHUB_TOKEN_FILE` for the official Registry. The Registry credential needs organization-owner access and permission to read the HiAi-gg organization membership. The version is published to npm first and verified against the BUILD-01 SHA-512 before registry publication. This process does not generate npm OIDC provenance. The previous trusted-publishing workflow remains disabled.
 
 Use `--resume` after an accepted npm upload if the public package or tarball is still propagating. This resumes integrity verification and the MCP Registry update. The native publisher waits up to fifteen minutes for public npm readback.
+
+For unattended publication, install `scripts/publish-native-on-tag.sh` in
+`~/.local/lib/docsmint-ci/` and the unit files from `scripts/native-release/` in
+`~/.config/systemd/user/`. The timer reuses the native CI dispatch environment.
+The script accepts a single annotated stable version tag on the current main
+commit and waits for that exact BUILD-01 job to succeed. Its default `--check`
+mode validates the artifact without publishing.
+
+Store the package-scoped npm token with **Read and write (publish and stage)**
+and **Bypass 2FA** as `~/.config/docsmint-release/npm-direct-publish-token` with
+mode `600`. The timer's service waits for this credential. Keep the separately
+scoped MCP Registry key in `~/.config/docsmint-release/mcp-registry-github-pat`.
+Once the keys are provisioned, reload the user units and enable
+`docsmint-oss-publish.timer`. The operator supplies each credential to its
+corresponding publishing command.
