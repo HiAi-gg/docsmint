@@ -67,14 +67,31 @@ wait_for_public_readback() {
   return 75
 }
 
+publish_npm_package() (
+  npm_config=()
+  if [[ -n "${DOCSMINT_NPM_TOKEN_FILE:-}" ]]; then
+    [[ -f "$DOCSMINT_NPM_TOKEN_FILE" && ! -L "$DOCSMINT_NPM_TOKEN_FILE" ]]
+    [[ "$(stat -c '%u %a' -- "$DOCSMINT_NPM_TOKEN_FILE")" == "$(id -u) 600" ]]
+    NODE_AUTH_TOKEN="$(< "$DOCSMINT_NPM_TOKEN_FILE")"
+    [[ "$NODE_AUTH_TOKEN" =~ ^npm_[A-Za-z0-9_-]{20,256}$ ]]
+    export NODE_AUTH_TOKEN
+    cd "$scratch"
+    printf '%s\n' '//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}' > "$scratch/npmrc"
+    npm_config=(--userconfig "$scratch/npmrc" --globalconfig /dev/null
+      --cache "$scratch/npm-cache" --logs-max 0)
+    unset NPM_CONFIG_OTP npm_config_otp
+  fi
+  npm "${npm_config[@]}" whoami --registry https://registry.npmjs.org >/dev/null
+  npm "${npm_config[@]}" publish "$scratch/package.tgz" --registry https://registry.npmjs.org \
+    --access public --ignore-scripts --browser=false </dev/null
+)
+
 if [[ "$mode" == --publish ]]; then
   status=$(read_registry "$registry_version" "$scratch/npm.json")
   case "$status" in
     200) ;;
     404)
-      npm whoami --registry https://registry.npmjs.org >/dev/null
-      npm publish "$scratch/package.tgz" --registry https://registry.npmjs.org \
-        --access public --ignore-scripts --browser=false
+      publish_npm_package
       printf 'npm accepted %s. Waiting for public verification.\n' "$version"
       ;;
     *) printf 'Unexpected npm status %s\n' "$status" >&2; exit 65 ;;

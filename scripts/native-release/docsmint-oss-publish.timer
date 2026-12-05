@@ -1,0 +1,10 @@
+[Unit]
+Description=Check DocsMint OSS for a certified annotated release tag
+
+[Timer]
+OnCalendar=*:2/5
+Persistent=true
+Unit=docsmint-oss-publish.service
+
+[Install]
+WantedBy=timers.target
