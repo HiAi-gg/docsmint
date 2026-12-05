@@ -63,7 +63,7 @@ management belongs to the signed-in browser session.
 
 **Self-hosted alternative:** run [DocsMint with Docker](#quickstart), create an API
 key in its browser UI, and configure `HIAI_DOCS_URL` and `HIAI_DOCS_API_KEY` for
-`npx --yes --package https://github.com/HiAi-gg/docsmint/releases/download/v2.2.11/hiai-gg-docsmint-2.2.11.tgz docsmint-mcp`. Install Bun 1.4.4 or
+`npx --yes --package @hiai-gg/docsmint@2.2.11 docsmint-mcp`. Install Bun 1.4.4 or
 later to execute the published binary. The npm package is a stdio bridge to
 your own API; it does not install the DocsMint application or Cloud OAuth server.
 See the [MCP guide](https://github.com/HiAi-gg/docsmint/blob/main/packages/mcp-server/README.md)
@@ -293,7 +293,7 @@ Run the published stdio bridge against your own DocsMint API:
   "mcpServers": {
     "docsmint": {
       "command": "npx",
-      "args": ["--yes", "--package", "https://github.com/HiAi-gg/docsmint/releases/download/v2.2.11/hiai-gg-docsmint-2.2.11.tgz", "docsmint-mcp"],
+      "args": ["--yes", "--package", "@hiai-gg/docsmint@2.2.11", "docsmint-mcp"],
       "env": {
         "HIAI_DOCS_URL": "http://localhost:50700",
         "HIAI_DOCS_API_KEY": "your-global-or-category-key"
