@@ -93,6 +93,11 @@ test("secret scanning accepts documented placeholders and scoped test fixtures",
 					"BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}\nDATABASE_URL: postgresql://test:test-password@localhost/test",
 			},
 			{
+				path: ".github/workflow-reference/ci.yml",
+				source:
+					"BETTER_AUTH_SECRET: ci-auth-secret-for-test-fixtures-only\nDATABASE_URL: postgresql://test:test-password@localhost/test",
+			},
+			{
 				path: "backend/src/auth.test.ts",
 				source: "BETTER_AUTH_SECRET=test-auth-secret-for-behavior-tests-only",
 			},
