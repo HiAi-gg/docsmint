@@ -131,9 +131,9 @@ describe('DocsMint MCP catalog contract', () => {
 
   test('publishes the official Registry manifest only after the complete release gate', async () => {
     const root = new URL('../../../', import.meta.url);
-    const workflow = await Bun.file(new URL('.github/workflows/ci.yml', root)).text();
+    const workflow = await Bun.file(new URL('.github/workflow-reference/ci.yml', root)).text();
     const manualRegistryWorkflow = await Bun.file(
-      new URL('.github/workflows/publish-mcp-registry.yml', root)
+      new URL('.github/workflow-reference/publish-mcp-registry.yml', root)
     ).text();
 
     expect(workflow).toContain('publish-mcp-registry:');

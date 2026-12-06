@@ -38,7 +38,7 @@ async function mutatedWorkflow(
 	mutate: (workflow: Record<string, unknown>) => void,
 ): Promise<URL> {
 	const current = Bun.YAML.parse(
-		await Bun.file(new URL("../.github/workflows/ci.yml", import.meta.url)).text(),
+		await Bun.file(new URL("../.github/workflow-reference/ci.yml", import.meta.url)).text(),
 	) as Record<string, unknown>;
 	mutate(current);
 	const directory = await mkdtemp(join(tmpdir(), "docsmint-release-workflow-"));
@@ -52,7 +52,7 @@ async function mutatedWorkflowSource(
 	mutate: (source: string) => string,
 ): Promise<URL> {
 	const source = await Bun.file(
-		new URL("../.github/workflows/ci.yml", import.meta.url),
+		new URL("../.github/workflow-reference/ci.yml", import.meta.url),
 	).text();
 	const directory = await mkdtemp(join(tmpdir(), "docsmint-release-workflow-"));
 	temporaryDirectories.push(directory);
@@ -66,7 +66,7 @@ async function mutatedManualWorkflow(
 ): Promise<URL> {
 	const current = Bun.YAML.parse(
 		await Bun.file(
-			new URL("../.github/workflows/publish-mcp-registry.yml", import.meta.url),
+			new URL("../.github/workflow-reference/publish-mcp-registry.yml", import.meta.url),
 		).text(),
 	) as Record<string, unknown>;
 	mutate(current);
@@ -110,7 +110,7 @@ function workflowStep(
 test("every tag publication transitively depends on the complete release gate", async () => {
 	await expect(
 		validateReleaseWorkflowContract(
-			new URL("../.github/workflows/ci.yml", import.meta.url),
+			new URL("../.github/workflow-reference/ci.yml", import.meta.url),
 		),
 	).resolves.toBeUndefined();
 });
@@ -191,7 +191,7 @@ test("manual MCP publication proves tag SHA and exact npm provenance", async () 
 	await expect(
 		validateManualMcpWorkflowContract(
 			new URL(
-				"../.github/workflows/publish-mcp-registry.yml",
+				"../.github/workflow-reference/publish-mcp-registry.yml",
 				import.meta.url,
 			),
 		),
@@ -765,7 +765,7 @@ test("workflow validation rejects malformed or equality-preserving wrong scoped-
 test("GitHub releases use reviewed versioned notes on create and rerun", async () => {
 	const workflow = Bun.YAML.parse(
 		await Bun.file(
-			new URL("../.github/workflows/ci.yml", import.meta.url),
+			new URL("../.github/workflow-reference/ci.yml", import.meta.url),
 		).text(),
 	) as Record<string, unknown>;
 	const run = String(

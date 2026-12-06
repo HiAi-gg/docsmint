@@ -132,27 +132,26 @@ Publishing is a separate, explicitly authorized operation.
    generic tests and validator self-references are rejected.
 5. Create an annotated `v<version>` tag.
 6. Push the commit and tag.
-7. Wait for GitHub Actions to finish successfully. Every npm, Docker, MCP
-   Registry, and GitHub Release publication path transitively depends on the
-   complete `release-tag-gate` in `.github/workflows/ci.yml`. That gate requires
-   the frozen security/version/evidence checks, lint, typecheck, unit and
-   required live integration suites, every build, the clean installed package,
-   Docker port/health validation, and executable Lightpanda desktop/mobile
-   evidence. Both production Docker jobs upload their commit-bound Docker
-   lifecycle JSON, sanitized raw log, and checksum manifest with fail-closed
-   missing-file handling. Publication cannot begin while any prerequisite is
-   skipped or failed. After npm publication (including the idempotent path when
-   the exact version already exists), the workflow resolves the exact registry
-   metadata and requires npm `gitHead` to equal the tag commit. It downloads the
-   published tarball, verifies both `dist.integrity` and `dist.shasum`, checks the
-   committed version, advertised runtime and declaration files, and Bun runtime,
-   then runs the clean installed consumer. MCP Registry publication and the
-   GitHub Release depend on this commit-bound provenance job and its uploaded
-   machine evidence.
-8. Confirm CI created or updated the GitHub Release from the reviewed
-   `docs/release/v<version>-notes.md` file.
-9. Confirm the expected npm package and Docker images exist and report the
-   released version.
+7. Wait for the native CI result on BUILD-01 for the exact release commit. Keep
+   the package, its SHA-512, the job receipt, and the scan reports. From a clean
+   checkout of the tagged commit, run
+   `bash scripts/publish-native.sh <main-sha> <BUILD-01-job-id> --dispatch`.
+   This verifies the receipt and scans, attaches the exact archive and receipt
+   to the draft GitHub Release, and dispatches `ci.yml`. If an upload already
+   exists, its bytes must match. The publication workflow checks the annotated
+   tag and exact main SHA, obtains package-scoped npm authorization through
+   Trusted Publishing, publishes the archive, and compares the public npm
+   metadata and downloaded archive with the BUILD-01 checksum.
+8. The native release timer confirms the npm artifact and updates MCP Registry
+   using its existing scoped credential. For manual continuation, run
+   `bash scripts/publish-native.sh <main-sha> <BUILD-01-job-id> --resume`
+   with `DOCSMINT_MCP_GITHUB_TOKEN_FILE` set. After a failed npm workflow,
+   inspect that run and rerun it after resolving the cause. The timer reuses
+   the recorded run and avoids dispatching another one on the next poll.
+9. Confirm the npm package and published Docker images report the released
+   version. Verify the draft GitHub Release notes and assets before publishing
+   the release from `docs/release/v<version>-notes.md`. Docker images, builds,
+   integration tests, and deployments use the existing native process.
 10. Confirm `io.github.HiAi-gg/docsmint` resolves in the official MCP Registry.
 11. Confirm the LobeHub Market API reports the tagged version and the expected
     tools, prompts, and resources. `lhm.plugin.json` is version-checked by the
@@ -199,15 +198,16 @@ The Glama environment schema must require both `HIAI_DOCS_URL` and
 the bridge can answer MCP introspection without a reachable DocsMint API.
 Check that the Glama release version equals the GitHub tag after Auto-Release.
 
-The tag workflow publishes `server.json` only after the exact npm artifact has
-passed the commit and tarball provenance check. It authenticates
-`mcp-publisher` with GitHub Actions OIDC, so the registry can verify the
-case-sensitive `io.github.HiAi-gg` namespace without a long-lived secret. The
-manual MCP workflow additionally requires the exact 40-character release
-commit, checks out that commit, proves that the supplied tag resolves to it, and
-runs the same npm provenance verifier before publishing. Keep the
-`mcp-publisher` version pinned in `.github/workflows/ci.yml` and validate the
-manifest locally before tagging:
+The npm workflow uses a GitHub-hosted runner and a short-lived npm identity
+specific to `HiAi-gg/docsmint` and `ci.yml`. To verify that route against an
+already published release, manually dispatch `ci.yml` from `main` with
+`mode=verify`, the annotated tag, its exact commit, and the BUILD-01 package
+SHA-512 in hex. The draft or published GitHub Release for that tag must include
+`package.tgz` and `result.tsv`. This checks OIDC and public package integrity
+without creating a new npm version. The legacy workflow definitions are retained
+in `.github/workflow-reference/` for the release contract fixtures.
+
+Validate the MCP Registry manifest locally before tagging:
 
 ```bash
 bun run scripts/validate-mcp-catalog.ts
