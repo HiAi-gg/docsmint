@@ -52,6 +52,7 @@ function normalizedValue(value: string): string {
 function isFixturePath(path: string): boolean {
 	return (
 		path.startsWith(".github/workflows/") ||
+		path === ".github/workflow-reference/ci.yml" ||
 		/(?:^|\/)(?:tests?|fixtures?)(?:\/|\.|$)/i.test(path) ||
 		/\.(?:test|spec)\.[cm]?[jt]sx?$/i.test(path) ||
 		/(?:^|\/)scripts\/(?:test-|rehearse-|check-)/.test(path)
