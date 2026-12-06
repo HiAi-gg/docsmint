@@ -65,7 +65,7 @@ wait_for_public_readback() {
 }
 
 dispatch_npm_publication() {
-  local repo=HiAi-gg/docsmint tag="v$version" status title runs run_id release assets file
+  local repo=HiAi-gg/docsmint tag="v$version" status title runs run_id digest
   status=$(read_registry "$registry_version" "$scratch/npm.json")
   case "$status" in
     200) return 0 ;;
@@ -83,24 +83,12 @@ dispatch_npm_publication() {
     return 75
   fi
 
-  if ! release=$(gh release view "$tag" --repo "$repo" --json isDraft,assets); then
-    gh release create "$tag" --repo "$repo" --verify-tag --draft --title "$tag"
-    release=$(gh release view "$tag" --repo "$repo" --json isDraft,assets)
-  fi
-  jq -e '.isDraft' <<< "$release" >/dev/null
-  assets=$(jq -r '.assets[].name' <<< "$release")
-  mkdir "$scratch/uploaded"
-  for file in package.tgz result.tsv; do
-    if grep -Fxq "$file" <<< "$assets"; then
-      gh release download "$tag" --repo "$repo" --pattern "$file" --dir "$scratch/uploaded"
-      cmp "$scratch/$file" "$scratch/uploaded/$file"
-    else
-      gh release upload "$tag" "$scratch/$file" --repo "$repo"
-    fi
-  done
-
-  jq -n --arg tag "$tag" --arg sha "$sha" --arg checksum "$(sha512sum "$scratch/package.tgz" | cut -d ' ' -f1)" \
-    '{ref:"main",inputs:{release_tag:$tag,release_commit:$sha,package_sha512:$checksum,mode:"publish"}}' |
+  digest=$(bash scripts/stage-native-npm-artifact.sh "$scratch")
+  [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+  printf 'Staged ghcr.io/hiai-gg/docsmint-npm@%s\n' "$digest"
+  jq -n --arg tag "$tag" --arg sha "$sha" --arg digest "$digest" \
+    --arg checksum "$(sha512sum "$scratch/package.tgz" | cut -d ' ' -f1)" \
+    '{ref:"main",inputs:{release_tag:$tag,release_commit:$sha,artifact_digest:$digest,package_sha512:$checksum,mode:"publish"}}' |
     gh api --method POST "repos/$repo/actions/workflows/ci.yml/dispatches" --input - \
       -H 'X-GitHub-Api-Version: 2026-03-10' --jq '.html_url'
 }

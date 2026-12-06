@@ -10,6 +10,9 @@ on:
       release_commit:
         description: Release commit verified by BUILD-01
         required: true
+      artifact_digest:
+        description: GHCR OCI manifest digest of the BUILD-01 archive and receipt
+        required: true
       package_sha512:
         description: SHA-512 from the BUILD-01 package receipt (hex)
         required: true
@@ -32,19 +35,22 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      packages: read
     env:
       RELEASE_TAG: ${{ inputs.release_tag }}
       RELEASE_COMMIT: ${{ inputs.release_commit }}
+      ARTIFACT_DIGEST: ${{ inputs.artifact_digest }}
       PACKAGE_SHA512: ${{ inputs.package_sha512 }}
       MODE: ${{ inputs.mode }}
     steps:
       - name: Verify the BUILD-01 package and release tag
         env:
-          GH_TOKEN: ${{ github.token }}
+          GHCR_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           [[ "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
           [[ "$RELEASE_COMMIT" =~ ^[0-9a-f]{40}$ && "$PACKAGE_SHA512" =~ ^[0-9a-f]{128}$ ]]
+          [[ "$ARTIFACT_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
           [[ "$MODE" == verify || "$MODE" == publish ]]
           repo="https://github.com/$GITHUB_REPOSITORY.git"
           tag_ref="refs/tags/$RELEASE_TAG"
@@ -56,9 +62,16 @@ jobs:
           fi
           RELEASE_DIR="$RUNNER_TEMP/docsmint-npm"
           mkdir -m 700 "$RELEASE_DIR"
-          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir "$RELEASE_DIR" \
-            --pattern package.tgz --pattern result.tsv
           cd "$RELEASE_DIR"
+          curl -fLsS --retry 2 --max-time 40 \
+            https://github.com/oras-project/oras/releases/download/v1.4.0/oras_1.4.0_linux_amd64.tar.gz -o oras.tar.gz
+          printf '%s  oras.tar.gz\n' d8e1dce2fd8ce996f1d901845b688eb0cf505a6082897606f053825bb47935d1 | sha256sum --check
+          tar -xzf oras.tar.gz oras
+          printf '%s' "$GHCR_TOKEN" | ./oras login ghcr.io --username "$GITHUB_ACTOR" \
+            --password-stdin --registry-config auth.json
+          ./oras pull --registry-config auth.json --output "$RELEASE_DIR" \
+            "ghcr.io/hiai-gg/docsmint-npm@$ARTIFACT_DIGEST"
+          rm -- auth.json
           [[ "$(wc -l < result.tsv)" -eq 1 ]]
           IFS=$'\t' read -r sha host started finished status extra < result.tsv
           [[ "$sha" == "$RELEASE_COMMIT" && "$host" == vmi3807124 && "$status" == 0 ]]

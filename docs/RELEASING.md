@@ -136,9 +136,9 @@ Publishing is a separate, explicitly authorized operation.
    the package, its SHA-512, the job receipt, and the scan reports. From a clean
    checkout of the tagged commit, run
    `bash scripts/publish-native.sh <main-sha> <BUILD-01-job-id> --dispatch`.
-   This verifies the receipt and scans, attaches the exact archive and receipt
-   to the draft GitHub Release, and dispatches `ci.yml`. If an upload already
-   exists, its bytes must match. The publication workflow checks the annotated
+   This verifies the receipt and scans, stages the exact archive and receipt in
+   `ghcr.io/hiai-gg/docsmint-npm` with ORAS, and dispatches `ci.yml` with the OCI
+   manifest digest and the archive SHA-512. The publication workflow checks the annotated
    tag and exact main SHA, obtains package-scoped npm authorization through
    Trusted Publishing, publishes the archive, and compares the public npm
    metadata and downloaded archive with the BUILD-01 checksum.
@@ -201,8 +201,8 @@ Check that the Glama release version equals the GitHub tag after Auto-Release.
 The npm workflow uses a GitHub-hosted runner and a short-lived npm identity
 specific to `HiAi-gg/docsmint` and `ci.yml`. To verify that route against an
 already published release, manually dispatch `ci.yml` from `main` with
-`mode=verify`, the annotated tag, its exact commit, and the BUILD-01 package
-SHA-512 in hex. The draft or published GitHub Release for that tag must include
+`mode=verify`, the annotated tag, its exact commit, the GHCR manifest
+digest, and the BUILD-01 package SHA-512 in hex. The manifest must contain
 `package.tgz` and `result.tsv`. This checks OIDC and public package integrity
 without creating a new npm version. The legacy workflow definitions are retained
 in `.github/workflow-reference/` for the release contract fixtures.
