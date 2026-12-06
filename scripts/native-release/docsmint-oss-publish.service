@@ -1,7 +1,6 @@
 [Unit]
 Description=Publish certified DocsMint OSS release tags to npm and MCP Registry
 After=docsmint-native-ci.service
-ConditionPathExists=%h/.config/docsmint-release/npm-direct-publish-token
 
 [Service]
 Type=oneshot

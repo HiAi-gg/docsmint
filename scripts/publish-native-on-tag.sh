@@ -63,11 +63,12 @@ if [[ "$mode" == --publish ]]; then
       printf 'Refusing to replace npm latest %s with %s\n' "$latest" "$version" >&2
       exit 65
     fi
-    export DOCSMINT_NPM_TOKEN_FILE=${DOCSMINT_NPM_TOKEN_FILE:-$credentials/npm-direct-publish-token}
-    [[ -s "$DOCSMINT_NPM_TOKEN_FILE" ]]
+    mode=--dispatch
   fi
-  export DOCSMINT_MCP_GITHUB_TOKEN_FILE=${DOCSMINT_MCP_GITHUB_TOKEN_FILE:-$credentials/mcp-registry-github-pat}
-  [[ -s "$DOCSMINT_MCP_GITHUB_TOKEN_FILE" ]]
+  if [[ "$mode" == --resume ]]; then
+    export DOCSMINT_MCP_GITHUB_TOKEN_FILE=${DOCSMINT_MCP_GITHUB_TOKEN_FILE:-$credentials/mcp-registry-github-pat}
+    [[ -s "$DOCSMINT_MCP_GITHUB_TOKEN_FILE" ]]
+  fi
 fi
 
 checkout=$(mktemp -d)

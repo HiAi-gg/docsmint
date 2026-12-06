@@ -154,7 +154,7 @@ node test/client.mjs # registered-panel filter/sort and creation requests
 npm pack --dry-run  # what the published tarball contains
 ```
 
-`.github/workflows/dsh-plugin.yml` runs the three test suites on Node 22/24,
+The reference workflow in `.github/workflow-reference/dsh-plugin.yml` defines the three test suites on Node 22/24,
 installs a real packed archive in an isolated directory and checks exported assets.
 A matching `dsh-plugin-v*` tag publishes through OIDC with provenance;
 prereleases use `next` and stable versions use `latest`.

@@ -614,10 +614,10 @@ export async function validateManualMcpWorkflowContract(path: URL): Promise<void
 if (import.meta.main) {
 	try {
 		await validateReleaseWorkflowContract(
-			new URL("../.github/workflows/ci.yml", import.meta.url),
+			new URL("../.github/workflow-reference/ci.yml", import.meta.url),
 		);
 		await validateManualMcpWorkflowContract(
-			new URL("../.github/workflows/publish-mcp-registry.yml", import.meta.url),
+			new URL("../.github/workflow-reference/publish-mcp-registry.yml", import.meta.url),
 		);
 		console.log("Release workflow contract is valid");
 	} catch (error) {

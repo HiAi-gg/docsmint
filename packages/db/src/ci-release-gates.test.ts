@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 
 const workflow = await Bun.file(
-  new URL("../../../.github/workflows/ci.yml", import.meta.url),
+  new URL("../../../.github/workflow-reference/ci.yml", import.meta.url),
 ).text();
 
 test("CI separates hermetic units from zero-skip database integrations", () => {
@@ -67,7 +67,7 @@ test("CI smoke and vulnerability gates fail closed without repository env files"
 test("every release publication path validates committed version metadata", async () => {
   const manualRegistryWorkflow = await Bun.file(
     new URL(
-      "../../../.github/workflows/publish-mcp-registry.yml",
+      "../../../.github/workflow-reference/publish-mcp-registry.yml",
       import.meta.url,
     ),
   ).text();
