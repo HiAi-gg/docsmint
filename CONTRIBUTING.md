@@ -182,8 +182,9 @@ dispatches the short npm workflow. npm Trusted Publishing authorizes that workfl
 For unattended publication, install `scripts/publish-native-on-tag.sh` in
 `~/.local/lib/docsmint-ci/` and the unit files from `scripts/native-release/` in
 `~/.config/systemd/user/`. The timer reuses the native CI dispatch environment.
-The operator host needs an authenticated GitHub CLI with access to draft releases
-and workflow dispatch for this repository. Keep the separately scoped MCP
+The operator host needs ORAS and an authenticated GitHub
+CLI with workflow dispatch access. Set `DOCSMINT_GHCR_TOKEN_FILE` to the stored
+GHCR credential for staging artifacts in `ghcr.io/hiai-gg/docsmint-npm`. Keep the separately scoped MCP
 Registry key in `~/.config/docsmint-release/mcp-registry-github-pat` with mode
 `600`. Reload the user units and enable `docsmint-oss-publish.timer`. The timer
 waits for a single annotated stable tag on the current main commit and a
