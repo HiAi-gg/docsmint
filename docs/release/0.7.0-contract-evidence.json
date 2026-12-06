@@ -14,11 +14,11 @@
     }
   },
   "questions": [
-    { "id": 1, "question": "Does the published release version identify 0.7.0?", "status": "pending_publish", "evidence": ["command:bun run scripts/release-version-validator.ts v0.7.0", "workflow:.github/workflows/ci.yml#Validate committed release version", "metadata:postpublish:npm.version"] },
-    { "id": 2, "question": "Does npm gitHead match the reviewed release commit?", "status": "pending_publish", "evidence": ["workflow:.github/workflows/ci.yml#Publish NPM Package", "metadata:postpublish:npm.gitHead"] },
+    { "id": 1, "question": "Does the published release version identify 0.7.0?", "status": "pending_publish", "evidence": ["command:bun run scripts/release-version-validator.ts v0.7.0", "static:.github/workflow-reference/ci.yml#Validate committed release version", "metadata:postpublish:npm.version"] },
+    { "id": 2, "question": "Does npm gitHead match the reviewed release commit?", "status": "pending_publish", "evidence": ["static:.github/workflow-reference/ci.yml#Publish NPM Package", "metadata:postpublish:npm.gitHead"] },
     { "id": 3, "question": "Does the published package preserve the expected public identity and version?", "status": "pending_publish", "evidence": ["static:package.public.json", "command:bun run test:package"] },
-    { "id": 4, "question": "Are npm integrity and shasum recorded for the published tarball?", "status": "pending_publish", "evidence": ["workflow:.github/workflows/ci.yml#Publish NPM Package", "metadata:postpublish:npm.dist.integrity", "metadata:postpublish:npm.dist.shasum"] },
-    { "id": 5, "question": "Do the tag, GitHub release, npm artifact, and reviewed commit share one origin?", "status": "pending_publish", "evidence": ["workflow:.github/workflows/ci.yml#Create GitHub Release", "static:docs/RELEASING.md", "metadata:postpublish:origin.tag-release-artifact-commit"] },
+    { "id": 4, "question": "Are npm integrity and shasum recorded for the published tarball?", "status": "pending_publish", "evidence": ["static:.github/workflow-reference/ci.yml#Publish NPM Package", "metadata:postpublish:npm.dist.integrity", "metadata:postpublish:npm.dist.shasum"] },
+    { "id": 5, "question": "Do the tag, GitHub release, npm artifact, and reviewed commit share one origin?", "status": "pending_publish", "evidence": ["static:.github/workflow-reference/ci.yml#Create GitHub Release", "static:docs/RELEASING.md", "metadata:postpublish:origin.tag-release-artifact-commit"] },
     { "id": 6, "question": "Does the packed package contain the declared public contract?", "status": "proven", "evidence": ["command:bun run test:package", "test:scripts/verify-packed-package.ts"] },
     { "id": 7, "question": "Is WorkspaceResourceScope publicly exported?", "status": "proven", "evidence": ["static:packages/sdk/src/index.ts", "test:packages/sdk/src/workspace.test.ts"] },
     { "id": 8, "question": "Does the public scope describe category identity and permissions?", "status": "proven", "evidence": ["static:packages/sdk/src/workspace.ts", "test:packages/sdk/src/workspace.test.ts"] },
