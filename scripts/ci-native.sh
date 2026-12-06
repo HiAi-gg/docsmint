@@ -353,7 +353,8 @@ echo 'Agent Browser Lightpanda Desktop and Mobile'
   )
   (
     set -euo pipefail
-    docker compose --env-file /dev/null build
+    # Vite and the API build can exceed the shared BUILD-01 memory limit together.
+    COMPOSE_PARALLEL_LIMIT=1 docker compose --env-file /dev/null build
     bun run release:check:docker-smoke
     curl --fail --silent --show-error http://127.0.0.1:50700/api/health
     curl --fail --silent --show-error http://127.0.0.1:50701/login >/dev/null
