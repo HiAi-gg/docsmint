@@ -830,7 +830,9 @@ async function startOAuth(ctx, config) {
 
   let origin
   try {
-    origin = String(ctx.webServer.getOrigin()).replace(/\/+$/, '')
+    // The browser must be able to reach the callback, so prefer the advertised
+    // public URL over the loopback bind address.
+    origin = publicOrigin(ctx)
   } catch {
     return failure('no-origin', 'The Web server has not bound its port yet; retry in a moment.', 503)
   }
@@ -1653,6 +1655,59 @@ function sendJson(res, status, value) {
 }
 
 /**
+ * The root browsers reach this Host through: the advertised public URL when the
+ * deployment sets one, otherwise the bound listener origin.
+ *
+ * @param {any} ctx - registrant context.
+ * @returns {string} origin without a trailing slash.
+ */
+function publicOrigin(ctx) {
+  const webApp = /** @type {any} */ (ctx.get('webApp'))
+  const advertised = webApp && typeof webApp.getAdvertisedUrl === 'function' ? webApp.getAdvertisedUrl() : undefined
+  const raw = typeof advertised === 'string' && advertised.length > 0 ? advertised : ctx.webServer.getOrigin()
+  return String(raw).replace(/\/+$/, '')
+}
+
+/**
+ * Decide whether the Host already authorized one browser request.
+ *
+ * DSH 0.2.3 admits the route before the handler runs and passes the Peer, so a
+ * present Peer is the decision and must not be re-derived. Older releases hand
+ * the handler no Peer and expect `connection.requestRejection`; the 0.2.3 service
+ * also exposes `connection.admit` for adapters that bypass route admission.
+ *
+ * @param {any} ctx - registrant context.
+ * @param {any} req - the incoming request.
+ * @param {any} [peer] - the admitted Peer, when the Host supplied one.
+ * @returns {number | undefined} the status to refuse with, or undefined when admitted.
+ */
+function admitRejection(ctx, req, peer) {
+  if (peer !== undefined) return undefined
+  const connection = /** @type {any} */ (ctx.get('connection'))
+  if (connection && typeof connection.admit === 'function') {
+    let admission
+    try {
+      admission = connection.admit({ headers: req.headers, method: req.method, url: req.url, socket: req.socket })
+    } catch {
+      return 401
+    }
+    if (!admission) return 503
+    if (admission.rejection) return Number(admission.rejection) || 401
+    return undefined
+  }
+  if (connection && typeof connection.requestRejection === 'function') {
+    let rejection
+    try {
+      rejection = connection.requestRejection({ headers: req.headers })
+    } catch {
+      return 401
+    }
+    return rejection === undefined || rejection === null || rejection === false ? undefined : Number(rejection) || 401
+  }
+  return 503
+}
+
+/**
  * Register the DocsMint bridge: agent tools and the panel's same-origin route.
  *
  * @param {any} ctx - registrant context.
@@ -1666,23 +1721,18 @@ export function apply(ctx, config) {
     ctx.effect(() => ctx.tools.register(definition), `docsmint:${definition.name}`)
   }
 
-  const handleRpc = async (req, res) => {
-    const connection = /** @type {any} */ (ctx.get('connection'))
-    if (!connection || typeof connection.requestRejection !== 'function') {
-      sendJson(res, 503, { ok: false, code: 'authorization-unavailable', message: 'The Host authorization service is unavailable.' })
-      return
-    }
-    if (connection && typeof connection.requestRejection === 'function') {
-      let rejection
-      try {
-        rejection = connection.requestRejection({ headers: req.headers })
-      } catch {
-        rejection = 401
-      }
-      if (rejection) {
-        sendJson(res, rejection, { ok: false, code: 'unauthorized', message: 'This page is not authorized to reach DocsMint.' })
+  const handleRpc = async (req, res, peer) => {
+    // DSH 0.2.3 admits a route before its handler runs and hands over the Peer;
+    // older releases leave the route open and expect the plugin to ask the
+    // connection service. Honour both, and fail closed when neither is offered.
+    const rejection = admitRejection(ctx, req, peer)
+    if (rejection !== undefined) {
+      if (rejection === 503) {
+        sendJson(res, 503, { ok: false, code: 'authorization-unavailable', message: 'The Host authorization service is unavailable.' })
         return
       }
+      sendJson(res, rejection, { ok: false, code: 'unauthorized', message: 'This page is not authorized to reach DocsMint.' })
+      return
     }
     if (req.method !== 'POST') {
       sendJson(res, 405, { ok: false, code: 'method-not-allowed', message: 'Use POST.' })
@@ -1908,7 +1958,12 @@ export function apply(ctx, config) {
       return
     }
 
-    if (pending.redirectUri !== `${String(ctx.webServer.getOrigin()).replace(/\/+$/, '')}${OAUTH_PATH}`) {
+    // The callback must arrive on the host the consent screen was told to return
+    // to. Compare with the pending registration instead of recomputing the origin,
+    // so a deployment whose advertised URL changes mid-flow cannot redirect it.
+    const pendingHost = new URL(pending.redirectUri).host
+    const requestHost = str(req.headers?.host)
+    if (requestHost !== pendingHost) {
       stateFor(ctx).pending.delete(state)
       respond(400, 'DocsMint authorization expired', 'The callback origin changed. Start the connection again.')
       return

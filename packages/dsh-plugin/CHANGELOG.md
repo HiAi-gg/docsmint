@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.4] — 2026-12-09
+
+- Run on DSH 0.2.3, which admits a Web route before its handler and passes the Peer: a request the Host already admitted is served, `connection.admit` is honoured when present, and only a carrier offering neither a Peer nor an admission API is refused closed. Previously the bridge demanded `connection.requestRejection` and answered 503 on 0.2.3, so the panel showed "The Host authorization service is unavailable." on every call.
+- Build the OAuth redirect from the advertised public URL (`webApp.getAdvertisedUrl()`) instead of the loopback bind address, so a remote or HTTPS deployment returns the consent screen to an origin the browser can actually reach; the callback is accepted only from the host the registration named.
+- Cover the admission carriers and the public redirect in the plugin suite.
+
 ## [1.0.3] — 2026-11-11
 
 - Offer the OAuth consent link in the panel, next to the MCP endpoint, with copy and
