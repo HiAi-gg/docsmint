@@ -1052,7 +1052,24 @@ async function docsmintRequest(ctx, config, path, options = {}) {
  * @returns {any[]} list items, tolerant of the trimmed list shape.
  */
 function listItems(data) {
-  const items = Array.isArray(data?.items) ? data.items : Array.isArray(data?.documents) ? data.documents : []
+  // An account-scoped token fans one list call out over every workspace and
+  // returns `scopedResults`, so the rows live one level down. Flatten them and
+  // keep the workspace identity each row already carries.
+  const scoped = Array.isArray(data?.scopedResults) ? data.scopedResults : []
+  const flat = scoped.flatMap((scope) => {
+    const rows = scope?.data?.result?.items ?? scope?.data?.items ?? []
+    const workspace = scope?.workspace ?? {}
+    return (Array.isArray(rows) ? rows : []).map((row) =>
+      compact({
+        ...row,
+        workspaceId: row?.workspaceId ?? scope?.workspaceId ?? workspace?.id,
+        workspaceSlug: row?.workspaceSlug ?? scope?.workspaceSlug ?? workspace?.slug,
+      }),
+    )
+  })
+  const items = flat.length > 0
+    ? flat
+    : Array.isArray(data?.items) ? data.items : Array.isArray(data?.documents) ? data.documents : []
   return items.map((item) =>
     compact({
       id: str(item?.id) ?? '',
@@ -1070,6 +1087,17 @@ function listItems(data) {
       tags: Array.isArray(item?.tags) ? item.tags.map((tag) => str(tag?.name)).filter(Boolean) : [],
     }),
   )
+}
+
+/** Total rows across a per-scope fan-out, or the plain total when present. */
+function listTotal(data) {
+  if (Number.isFinite(num(data?.total))) return data.total
+  const scoped = Array.isArray(data?.scopedResults) ? data.scopedResults : []
+  if (scoped.length === 0) return undefined
+  return scoped.reduce((sum, scope) => {
+    const value = scope?.data?.result?.total ?? scope?.data?.total
+    return sum + (Number.isFinite(num(value)) ? Number(value) : 0)
+  }, 0)
 }
 
 /**
@@ -1409,7 +1437,7 @@ function toolDefinitions(ctx, config) {
         return {
           query: str(input.query) ?? '',
           ...(result.data?.scopedResults ? { pagination: 'per-scope', totalIsGlobal: false } : {}),
-          total: Number.isFinite(num(result.data?.total)) ? result.data.total : results.length,
+          total: listTotal(result.data) ?? results.length,
           results,
         }
       },
@@ -1787,7 +1815,7 @@ export function apply(ctx, config) {
             ok: true,
             items,
             ...(result.data?.scopedResults ? { scopedResults: result.data.scopedResults, pagination: 'per-scope', totalIsGlobal: false } : {}),
-            total: Number.isFinite(num(result.data?.total)) ? result.data.total : items.length,
+            total: listTotal(result.data) ?? items.length,
             page: Number.isFinite(num(result.data?.page)) ? result.data.page : 1,
           })
           return
@@ -1874,7 +1902,7 @@ export function apply(ctx, config) {
             ok: true,
             items,
             ...(result.data?.scopedResults ? { scopedResults: result.data.scopedResults, pagination: 'per-scope', totalIsGlobal: false } : {}),
-            total: Number.isFinite(num(result.data?.total)) ? result.data.total : items.length,
+            total: listTotal(result.data) ?? items.length,
             query: str(call.params.query) ?? '',
           })
           return

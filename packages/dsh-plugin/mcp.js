@@ -16,7 +16,9 @@ const CLIENT_NAME = 'DeepSeek Harness DocsMint'
 /** @type {number} */
 let requestId = 0
 
-const MAX_RESPONSE_BYTES = 1024 * 1024
+// An account-scoped list fans out over every visible workspace, so one page is
+// several times larger than a single-workspace page; 1 MiB rejected real data.
+export const MAX_RESPONSE_BYTES = 8 * 1024 * 1024
 
 /** Bound JSON and SSE responses before parsing; cancel oversized streams. */
 async function boundedText(response) {

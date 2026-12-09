@@ -6,7 +6,7 @@
  * responses — then drives `mcp.js` through it. Run with `node test/mcp.mjs`.
  */
 import { createServer } from 'node:http'
-import { createMcpSession, discoverAuthorization, exchangeAuthorizationCode, pkcePair, refreshOAuthToken, registerOAuthClient } from '../mcp.js'
+import { MAX_RESPONSE_BYTES, createMcpSession, discoverAuthorization, exchangeAuthorizationCode, pkcePair, refreshOAuthToken, registerOAuthClient } from '../mcp.js'
 
 const failures = []
 function check(label, condition, detail) {
@@ -452,8 +452,11 @@ const securityServer = createServer(async (req, res) => {
     res.writeHead(req.url.endsWith('307') ? 307 : 308, { location: '/sink' }); res.end(); return
   }
   if (req.url === '/oversized') {
-    res.writeHead(200, { 'content-type': 'application/json', 'content-length': 1048577 })
-    res.end('x'.repeat(1048577)); return
+    // One byte past the adapter's bound, so this stays an oversize test if the
+    // bound is raised for a larger real payload.
+    const size = MAX_RESPONSE_BYTES + 1
+    res.writeHead(200, { 'content-type': 'application/json', 'content-length': size })
+    res.end('x'.repeat(size)); return
   }
   if (req.url === '/token-error') { json(res, 400, { error: reflectedRefresh, error_description: reflectedRefresh }); return }
   if (req.url === '/http-error') { json(res, 403, { error: reflectedKey }); return }
@@ -487,7 +490,7 @@ try {
   let cancelled = false
   try {
     globalThis.fetch = async () => new Response(new ReadableStream({
-      start(controller) { controller.enqueue(new Uint8Array(1048577)) },
+      start(controller) { controller.enqueue(new Uint8Array(MAX_RESPONSE_BYTES + 1)) },
       cancel() { cancelled = true },
     }), { headers: { 'content-type': 'text/event-stream' } })
     const bounded = await createMcpSession({ endpoint: securityOrigin + '/stream', authorize: async () => ({ headers: { authorization: `Bearer ${reflectedKey}` } }) }).invoke('list', {})
