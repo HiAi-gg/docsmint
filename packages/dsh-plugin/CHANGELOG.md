@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.6] — 2026-12-09
+
+- An account-scoped connection lists documents across every visible workspace and returns `scopedResults`, so the rows sit one level down and the panel showed "0 / 0" with "no documents yet" for a populated account. Flatten the per-scope rows, keep the workspace identity each row carries, and sum the per-scope totals.
+- That fan-out makes one page several megabytes; the 1 MiB response bound rejected real data as "unreadable or oversized". Raise the bound to 8 MiB, export it, and let the oversize tests follow the constant instead of a hardcoded size.
+
 ## [1.0.5] — 2026-12-09
 
 - The authorization server redirects the browser to the callback from another origin, and the Host refuses cross-site requests, so `GET /docsmint/oauth/callback` answered 403 Forbidden after an otherwise successful consent and no token was stored. The callback route is now `anonymous` with a prepended `webserver/authorize` decision for that path only; the state this Host issued, its ten-minute lifetime, the PKCE verifier it holds and the callback host check remain the credentials for the exchange. `/docsmint/rpc` still requires the Host admission.
