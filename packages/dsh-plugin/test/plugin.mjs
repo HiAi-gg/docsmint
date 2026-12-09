@@ -30,7 +30,7 @@ function check(label, condition, detail) {
 
 /* --------------------------------- harness -------------------------------- */
 
-function createHarness({ store, guard = true, beforeSet } = {}) {
+function createHarness({ store, guard = true, beforeSet, webApp, connection } = {}) {
   const routes = new Map()
   const tools = new Map()
   const disposers = []
@@ -49,8 +49,14 @@ function createHarness({ store, guard = true, beforeSet } = {}) {
         },
       }
     : undefined
+  const connectionService = connection !== undefined
+    ? connection
+    : guard ? { requestRejection: () => null } : undefined
   const ctx = {
-    get: (name) => name === 'credentials' ? credentials : name === 'connection' && guard ? { requestRejection: () => null } : undefined,
+    get: (name) => name === 'credentials' ? credentials
+      : name === 'connection' ? connectionService
+      : name === 'webApp' ? webApp
+      : undefined,
     effect: (callback, label) => {
       const dispose = callback()
       disposers.push({ label, dispose })
@@ -81,12 +87,12 @@ function createHarness({ store, guard = true, beforeSet } = {}) {
   }
 }
 
-async function rpc(routes, method, params) {
+async function rpc(routes, method, params, options = {}) {
   const route = routes.get('/docsmint/rpc')
   const payload = JSON.stringify({ method, params: params ?? null })
   const req = {
     method: 'POST',
-    headers: { host: '127.0.0.1:49869' },
+    headers: { host: options.host ?? '127.0.0.1:49869' },
     async *[Symbol.asyncIterator]() {
       yield Buffer.from(payload)
     },
@@ -101,7 +107,7 @@ async function rpc(routes, method, params) {
       body += chunk ?? ''
     },
   }
-  await route.handler(req, res)
+  await route.handler(req, res, options.peer)
   return { status, text: body, body: body ? JSON.parse(body) : undefined }
 }
 
@@ -338,7 +344,11 @@ const begun = await rpc(owner.routes, 'mcpConnect')
 const stateValue = begun.body.authorizeUrl ? new URL(begun.body.authorizeUrl).searchParams.get('state') : ''
 async function callback(profile, state) {
   let status; let body = ''
-  await profile.routes.get('/docsmint/oauth/callback').handler({ method: 'GET', url: '/docsmint/oauth/callback?state=' + state + '&code=synthetic-code' }, { writeHead(code) { status = code }, end(value) { body += value } })
+  const redirectHost = new URL('http://127.0.0.1:49869').host
+  await profile.routes.get('/docsmint/oauth/callback').handler(
+    { method: 'GET', headers: { host: redirectHost }, url: '/docsmint/oauth/callback?state=' + state + '&code=synthetic-code' },
+    { writeHead(code) { status = code }, end(value) { body += value } },
+  )
   return { status, body }
 }
 const refused = await callback(foreign, stateValue)
@@ -453,6 +463,62 @@ check(
 )
 check('patch names the package and the row', /name: '@hiai-gg\/dsh-docsmint'/.test(pkg('cordis.patch.yml')) && /id: docsmint/.test(pkg('cordis.patch.yml')))
 check('manifest declares the bundle patch it ships', JSON.parse(pkg('package.json')).dsh.bundle.patch === './cordis.patch.yml')
+
+/* ------------------- Host admission carriers (0.2.3 and older) ---------------- */
+
+// DSH 0.2.3 admits the route before the handler runs and passes the Peer, so the
+// plugin must serve the request without re-deriving the decision, even when no
+// connection service is reachable from the plugin context.
+const admittedProfile = createHarness({ store: new Map(), guard: false })
+const admitted = await rpc(admittedProfile.routes, 'state', undefined, { peer: { principal: 'browser' } })
+check(
+  'a request the Host already admitted is served without a second credential check',
+  admitted.status === 200 && admitted.body?.ok === true && Array.isArray(admitted.body.tools) && admitted.body.tools.length === 5,
+  { status: admitted.status, body: admitted.body },
+)
+admittedProfile.unload()
+
+const legacyProfile = createHarness({ store: new Map(), guard: false })
+const legacyRefused = await rpc(legacyProfile.routes, 'state')
+check(
+  'a carrier offering neither a Peer nor a connection service is refused closed',
+  legacyRefused.status === 503 && legacyRefused.body?.code === 'authorization-unavailable',
+  { status: legacyRefused.status, body: legacyRefused.body },
+)
+legacyProfile.unload()
+
+const admitRefused = createHarness({ store: new Map(), connection: { admit: () => ({ rejection: 401 }) } })
+const admitRefusal = await rpc(admitRefused.routes, 'state')
+check(
+  'connection.admit refusal is forwarded instead of serving',
+  admitRefusal.status === 401 && admitRefusal.body?.code === 'unauthorized',
+  { status: admitRefusal.status, body: admitRefusal.body },
+)
+admitRefused.unload()
+
+const admitAllowed = createHarness({ store: new Map(), connection: { admit: () => ({ peer: { principal: 'browser' } }) } })
+const admitAllowance = await rpc(admitAllowed.routes, 'state')
+check('connection.admit admission serves the request', admitAllowance.status === 200, admitAllowance.status)
+admitAllowed.unload()
+
+// A remote deployment reaches the browser through its advertised URL, so the
+// consent screen must return there instead of the loopback bind address.
+const remoteProfile = createHarness({
+  store: new Map(),
+  webApp: { getAdvertisedUrl: () => 'https://dsh.example.test/' },
+})
+await rpc(remoteProfile.routes, 'save', { deployment: 'cloud', mode: 'mcp' })
+const remoteBegun = await rpc(remoteProfile.routes, 'mcpConnect')
+check(
+  'the OAuth redirect uses the advertised public URL',
+  remoteBegun.body?.ok === true && remoteBegun.body.redirectUri === 'https://dsh.example.test/docsmint/oauth/callback',
+  remoteBegun.body,
+)
+const remoteRedirect = remoteBegun.body?.authorizeUrl
+  ? new URL(remoteBegun.body.authorizeUrl).searchParams.get('redirect_uri')
+  : undefined
+check('the authorize URL carries the same public redirect', remoteRedirect === 'https://dsh.example.test/docsmint/oauth/callback', remoteRedirect)
+remoteProfile.unload()
 
 if (failures.length > 0) {
   console.log(`\n${failures.length} failing check(s): ${failures.join('; ')}`)
