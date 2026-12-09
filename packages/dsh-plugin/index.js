@@ -1931,6 +1931,30 @@ export function apply(ctx, config) {
    * @param {import('node:http').IncomingMessage} req - the redirect request.
    * @param {import('node:http').ServerResponse} res - the response.
    */
+  // The Host fence refuses requests that arrive cross-site, which is exactly how
+  // an OAuth redirect arrives. Admit this one path ahead of that decision; every
+  // other route keeps the Host's verdict untouched.
+  ctx.effect(
+    () =>
+      ctx.on(
+        'webserver/authorize',
+        (request, policy) => {
+          if (policy !== 'anonymous') return undefined
+          let pathname
+          try {
+            const href = typeof request?.url === 'string' ? request.url : request?.url?.href
+            pathname = new URL(String(href)).pathname
+          } catch {
+            return undefined
+          }
+          if (pathname !== OAUTH_PATH) return undefined
+          return { kind: 'allow' }
+        },
+        { prepend: true },
+      ),
+    'docsmint:oauth-callback-admission',
+  )
+
   const handleOAuthCallback = async (req, res) => {
     const respond = (status, title, text) => {
       const html = oauthPage(title, text)
@@ -2028,7 +2052,17 @@ export function apply(ctx, config) {
   )
 
   ctx.effect(
-    () => ctx.webServer.register({ kind: 'exact', path: OAUTH_PATH, handler: handleOAuthCallback }),
+    () =>
+      ctx.webServer.register({
+        kind: 'exact',
+        path: OAUTH_PATH,
+        // The authorization server redirects the browser here from another
+        // origin, so this route cannot require the page credential: the state we
+        // issued, its lifetime and the PKCE verifier held in this Host are what
+        // authenticate the exchange.
+        auth: 'anonymous',
+        handler: handleOAuthCallback,
+      }),
     'docsmint:oauth-route',
   )
 }

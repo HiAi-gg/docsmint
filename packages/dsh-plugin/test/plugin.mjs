@@ -52,7 +52,12 @@ function createHarness({ store, guard = true, beforeSet, webApp, connection } = 
   const connectionService = connection !== undefined
     ? connection
     : guard ? { requestRejection: () => null } : undefined
+  const listeners = []
   const ctx = {
+    on(event, listener, options) {
+      listeners.push({ event, listener, options })
+      return () => listeners.splice(listeners.findIndex((entry) => entry.listener === listener), 1)
+    },
     get: (name) => name === 'credentials' ? credentials
       : name === 'connection' ? connectionService
       : name === 'webApp' ? webApp
@@ -80,6 +85,7 @@ function createHarness({ store, guard = true, beforeSet, webApp, connection } = 
   return {
     routes,
     tools,
+    listeners,
     unload() {
       for (const entry of disposers.reverse()) entry.dispose?.()
       disposers.length = 0
@@ -519,6 +525,44 @@ const remoteRedirect = remoteBegun.body?.authorizeUrl
   : undefined
 check('the authorize URL carries the same public redirect', remoteRedirect === 'https://dsh.example.test/docsmint/oauth/callback', remoteRedirect)
 remoteProfile.unload()
+
+/* ------------------------ OAuth callback admission ------------------------- */
+
+const callbackProfile = createHarness({ store: new Map() })
+const callbackRoute = callbackProfile.routes.get('/docsmint/oauth/callback')
+check(
+  'the OAuth callback route does not require the page credential',
+  callbackRoute?.auth === 'anonymous',
+  callbackRoute?.auth,
+)
+check(
+  'the bridge route still requires the Host admission',
+  callbackProfile.routes.get('/docsmint/rpc')?.auth === undefined,
+  callbackProfile.routes.get('/docsmint/rpc')?.auth,
+)
+const authorizeListener = callbackProfile.listeners.find((entry) => entry.event === 'webserver/authorize')
+check(
+  'the callback admission listener runs ahead of the Host fence',
+  Boolean(authorizeListener) && authorizeListener.options?.prepend === true,
+  authorizeListener?.options,
+)
+const allowedCallback = authorizeListener?.listener(
+  { url: 'https://dsh.example.test/docsmint/oauth/callback?state=abc&code=def' },
+  'anonymous',
+)
+check(
+  'a cross-site redirect to the callback is admitted',
+  allowedCallback?.kind === 'allow',
+  allowedCallback,
+)
+const untouchedBridge = authorizeListener?.listener({ url: 'https://dsh.example.test/docsmint/rpc' }, 'anonymous')
+check('the listener leaves every other path to the Host', untouchedBridge === undefined, untouchedBridge)
+const untouchedPolicy = authorizeListener?.listener(
+  { url: 'https://dsh.example.test/docsmint/oauth/callback' },
+  'required',
+)
+check('a credential-required route keeps the Host fence', untouchedPolicy === undefined, untouchedPolicy)
+callbackProfile.unload()
 
 if (failures.length > 0) {
   console.log(`\n${failures.length} failing check(s): ${failures.join('; ')}`)
