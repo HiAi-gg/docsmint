@@ -21,6 +21,7 @@ jobs:
       # Only actions/setup-node is allowlisted in this repository, so the source
       # is fetched with git instead of actions/checkout.
       - name: Check out the repository
+        working-directory: ${{ github.workspace }}
         run: |
           git init -q .
           git remote add origin "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git"
@@ -72,6 +73,7 @@ jobs:
         working-directory: packages/dsh-plugin
     steps:
       - name: Check out the repository
+        working-directory: ${{ github.workspace }}
         run: |
           git init -q .
           git remote add origin "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git"
@@ -158,6 +160,7 @@ jobs:
       contents: read
     steps:
       - name: Check out the full history for the mirror split
+        working-directory: ${{ github.workspace }}
         run: |
           git init -q .
           git remote add origin "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git"
