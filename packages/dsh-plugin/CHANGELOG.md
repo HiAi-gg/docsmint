@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.5] — 2026-12-09
+
+- The authorization server redirects the browser to the callback from another origin, and the Host refuses cross-site requests, so `GET /docsmint/oauth/callback` answered 403 Forbidden after an otherwise successful consent and no token was stored. The callback route is now `anonymous` with a prepended `webserver/authorize` decision for that path only; the state this Host issued, its ten-minute lifetime, the PKCE verifier it holds and the callback host check remain the credentials for the exchange. `/docsmint/rpc` still requires the Host admission.
+- Cover the callback admission and its isolation in the plugin suite.
+
 ## [1.0.4] — 2026-12-09
 
 - Run on DSH 0.2.3, which admits a Web route before its handler and passes the Peer: a request the Host already admitted is served, `connection.admit` is honoured when present, and only a carrier offering neither a Peer nor an admission API is refused closed. Previously the bridge demanded `connection.requestRejection` and answered 503 on 0.2.3, so the panel showed "The Host authorization service is unavailable." on every call.
