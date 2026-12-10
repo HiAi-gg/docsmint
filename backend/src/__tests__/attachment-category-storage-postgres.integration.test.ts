@@ -12,7 +12,9 @@ test.skipIf(!ownerUrl || Bun.env.ATTACHMENT_LIVE_STORAGE_TEST !== "true")(
 		const { attachmentRoutes } = await import("../api/routes/attachments");
 		const { createApiKey, revokeApiKey } = await import("../lib/api-keys");
 		const { storage, BUCKET } = await import("../lib/storage");
-		const setup = postgres(ownerUrl!, { max: 1, onnotice: () => {} });
+		if (!ownerUrl)
+			throw new Error("CONTENT_ACCESS_TEST_DATABASE_URL is required");
+		const setup = postgres(ownerUrl, { max: 1, onnotice: () => {} });
 		const actor = crypto.randomUUID();
 		const other = crypto.randomUUID();
 		const category = crypto.randomUUID();
@@ -40,7 +42,7 @@ test.skipIf(!ownerUrl || Bun.env.ATTACHMENT_LIVE_STORAGE_TEST !== "true")(
 			.webp({ lossless: true })
 			.toBuffer();
 		try {
-			await setup`INSERT INTO users (id, email) VALUES (${actor}::uuid, ${actor + "@raw.invalid"}), (${other}::uuid, ${other + "@raw.invalid"})`;
+			await setup`INSERT INTO users (id, email) VALUES (${actor}::uuid, ${`${actor}@raw.invalid`}), (${other}::uuid, ${`${other}@raw.invalid`})`;
 			await setup`INSERT INTO categories (id, owner_id, name, api_mode, api_permission_read, api_permission_edit, api_permission_write)
       VALUES (${category}::uuid, ${actor}::uuid, 'Published synthetic', 'category', true, false, false),
              (${adjacent}::uuid, ${actor}::uuid, 'Adjacent synthetic', 'category', true, false, false)`;
@@ -48,24 +50,31 @@ test.skipIf(!ownerUrl || Bun.env.ATTACHMENT_LIVE_STORAGE_TEST !== "true")(
       (${ownDoc}::uuid, ${actor}::uuid, ${category}::uuid, 'Synthetic own', ''),
       (${adjacentDoc}::uuid, ${actor}::uuid, ${adjacent}::uuid, 'Synthetic adjacent', ''),
       (${foreignDoc}::uuid, ${other}::uuid, null, 'Synthetic foreign', '')`;
+			const docTargets = [ownDoc, adjacentDoc, foreignDoc] as const;
 			for (let i = 0; i < attachmentIds.length; i++) {
+				const attachmentId = attachmentIds[i];
+				const docTarget = docTargets[i];
+				const storageKey = keys[i];
+				if (!attachmentId || !docTarget || !storageKey) {
+					throw new Error("Missing synthetic attachment fixture");
+				}
 				await storage.send(
 					new PutObjectCommand({
 						Bucket: BUCKET,
-						Key: keys[i],
+						Key: storageKey,
 						Body: bytes,
 						ContentType: "image/webp",
 					}),
 				);
 				await setup`INSERT INTO attachments (id, document_id, filename, mime_type, size, storage_key)
-        VALUES (${attachmentIds[i]!}::uuid, ${[ownDoc, adjacentDoc, foreignDoc][i]!}::uuid, 'synthetic.webp', 'image/webp', ${bytes.length}, ${keys[i]!})`;
+        VALUES (${attachmentId}::uuid, ${docTarget}::uuid, 'synthetic.webp', 'image/webp', ${bytes.length}, ${storageKey})`;
 			}
 			const issued = await createApiKey(actor, "synthetic read acceptance", [
 				`category:${category}:read`,
 			]);
 			const headers = { authorization: `Bearer ${issued.key}` };
 			const get = (path: string) =>
-				app.handle(new Request("http://localhost/api/" + path, { headers }));
+				app.handle(new Request(`http://localhost/api/${path}`, { headers }));
 			const raw = await get(`attachments/${attachmentIds[0]}/raw`);
 			expect(raw.status).toBe(200);
 			expect(raw.headers.get("content-type")).toContain("image/webp");
@@ -97,7 +106,10 @@ test.skipIf(!ownerUrl || Bun.env.ATTACHMENT_LIVE_STORAGE_TEST !== "true")(
 				await storage
 					.send(new DeleteObjectCommand({ Bucket: BUCKET, Key }))
 					.catch(() => {});
-			await setup`DELETE FROM attachments WHERE id IN (${attachmentIds[0]!}::uuid, ${attachmentIds[1]!}::uuid, ${attachmentIds[2]!}::uuid)`;
+			const [firstId, secondId, thirdId] = attachmentIds;
+			if (firstId && secondId && thirdId) {
+				await setup`DELETE FROM attachments WHERE id IN (${firstId}::uuid, ${secondId}::uuid, ${thirdId}::uuid)`;
+			}
 			await setup`DELETE FROM users WHERE id IN (${actor}::uuid, ${other}::uuid)`;
 			await setup.end();
 		}
