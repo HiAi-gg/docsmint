@@ -1519,6 +1519,12 @@ function toolDefinitions(ctx, config) {
             title: { type: 'string' },
             content: { type: 'string' },
             url: { type: 'string' },
+            // The server returns the stored document, including its placement;
+            // undeclared fields make the tool reject its own valid result.
+            workspaceId: { type: 'string' },
+            workspaceSlug: { type: 'string' },
+            folderId: { type: 'string' },
+            categoryId: { type: 'string' },
             folder: { type: 'string' },
             category: { type: 'string' },
             visibility: { type: 'string' },
@@ -1608,6 +1614,12 @@ function toolDefinitions(ctx, config) {
             title: { type: 'string' },
             content: { type: 'string' },
             url: { type: 'string' },
+            // The server returns the stored document, including its placement;
+            // undeclared fields make the tool reject its own valid result.
+            workspaceId: { type: 'string' },
+            workspaceSlug: { type: 'string' },
+            folderId: { type: 'string' },
+            categoryId: { type: 'string' },
             folder: { type: 'string' },
             category: { type: 'string' },
             visibility: { type: 'string' },
