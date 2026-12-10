@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.8] — 2026-12-10
+
+- `docsmint_update_document` rejected its own valid result: the server returns `workspaceId`, `workspaceSlug`, `folderId` and `categoryId`, which the output schema did not declare, so the tool failed on validation after the document had already been written.
+
 ## [1.0.7] — 2026-12-10
 
 - `docsmint_create_document` accepts `workspaceId`. An account-scoped server refuses to guess a workspace (`AMBIGUOUS_WORKSPACE`), so the agent tool could not create a document at all on a multi-workspace account.
