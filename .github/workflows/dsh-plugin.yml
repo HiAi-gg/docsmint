@@ -105,12 +105,14 @@ jobs:
         run: |
           set -euo pipefail
           # npm metadata can lag a successful publish. Retry reads, never the write.
-          for ATTEMPT in {1..12}; do
+          # A real publish already reported success for 1.0.5 while the read side
+          # served 404 for more than a minute, so wait minutes, not seconds.
+          for ATTEMPT in {1..30}; do
             if npm view "@hiai-gg/dsh-docsmint@$PLUGIN_VERSION" --prefer-online --json > "$RUNNER_TEMP/dsh-published.json"; then
               break
             fi
-            if [[ "$ATTEMPT" == 12 ]]; then exit 1; fi
-            sleep 5
+            if [[ "$ATTEMPT" == 30 ]]; then exit 1; fi
+            sleep 10
           done
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict'
