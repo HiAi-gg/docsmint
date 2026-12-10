@@ -189,10 +189,19 @@ async function rpcOnce(endpoint, auth, sessionId, method, params, signal) {
   const messages = messagesFrom(text, response.headers.get('content-type') ?? '')
   const answer = messages.find((message) => message && message.id === id) ?? messages[messages.length - 1]
   if (!answer) return { ok: true, result: undefined, sessionId: issued }
-  if (answer.error) {
-    return { ...failure('mcp-error', 'The DocsMint MCP server rejected the request.', 200), sessionId: issued }
-  }
   const credential = str(new Headers(auth?.headers).get('authorization'))?.replace(/^Bearer\s+/i, '')
+  if (answer.error) {
+    // The server's own explanation is more useful than a bare rejection, but it
+    // is server-controlled text: strip the credential this request sent.
+    let detail = str(answer.error?.message) ?? str(answer.error?.data?.code)
+    if (detail && credential) detail = detail.split(credential).join('[redacted]')
+    if (detail && detail.length > 300) detail = `${detail.slice(0, 300)}…`
+    return {
+      ...failure('mcp-error', detail ? `The DocsMint MCP server rejected the request: ${detail}` : 'The DocsMint MCP server rejected the request.', 200),
+      sessionId: issued,
+      reason: str(answer.error?.data?.code),
+    }
+  }
   if (credential && JSON.stringify(answer.result ?? null).includes(credential)) return failure('response-rejected', 'DocsMint returned a credential-bearing response.', 200)
   return { ok: true, result: answer.result, sessionId: issued }
 }
@@ -560,7 +569,13 @@ function titleFromText(text, fallback) {
 function shape(kind, result, input) {
   const payload = payloadOf(result)
   if (payload.isError) {
-    return failure('mcp-tool-error', 'The DocsMint MCP tool reported an error.', 200)
+    // The server explains itself in the text block, e.g. AMBIGUOUS_WORKSPACE with
+    // the hint to set workspaceId; keep that instead of a generic message.
+    const detail = str(result?._meta?.docsmint?.code) ?? str(payload.text).slice(0, 400)
+    return {
+      ...failure('mcp-tool-error', detail ? `The DocsMint MCP tool reported an error: ${detail}` : 'The DocsMint MCP tool reported an error.', 200),
+      reason: str(result?._meta?.docsmint?.code),
+    }
   }
 
   // A structure listing answers with a bare array of rows (workspaces carry `slug`).
