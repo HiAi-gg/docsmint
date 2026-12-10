@@ -121,7 +121,7 @@ async function encodeAttachmentImage(
 	return {
 		bytes,
 		mimeType: "image/webp" as const,
-		filename: filename.replace(/\.[^.]+$/, "") + ".webp",
+		filename: `${filename.replace(/\.[^.]+$/, "")}.webp`,
 	};
 }
 

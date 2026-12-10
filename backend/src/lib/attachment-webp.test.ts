@@ -113,12 +113,13 @@ test("tracks the final WebP before storage and returns actual stored metadata", 
 		},
 	});
 	expect(events).toEqual(["tracked", "written"]);
+	if (!stored) throw new Error("Expected WebP bytes to be written");
 	expect(result).toMatchObject({
 		filename: "picture.webp",
 		mimeType: "image/webp",
-		size: stored!.length,
+		size: stored.length,
 	});
-	expect((await sharp(stored!).metadata()).format).toBe("webp");
+	expect((await sharp(stored).metadata()).format).toBe("webp");
 });
 
 test("a storage failure cannot report a prepared image", async () => {

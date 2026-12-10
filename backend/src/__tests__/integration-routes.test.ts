@@ -47,7 +47,7 @@ function request(
 	headers: Record<string, string> = {},
 	method = "GET",
 ) {
-	return new Request("http://localhost" + path, { method, headers });
+	return new Request(`http://localhost${path}`, { method, headers });
 }
 test("identity and workspace discovery need no selection and reveal only the credential grant", async () => {
 	const { routes } = harness();
@@ -100,7 +100,7 @@ test("v1 aliases only programmatic collections and strip browser/server authorit
 		expect(
 			(
 				await routes.handle(
-					request("/api/v1/" + path, { authorization: "Bearer scoped" }),
+					request(`/api/v1/${path}`, { authorization: "Bearer scoped" }),
 				)
 			).status,
 		).toBe(404);
@@ -177,7 +177,7 @@ test("mounted MCP routes preserve POST bodies on canonical and trailing paths", 
 	});
 	for (const path of ["/mcp", "/mcp/"]) {
 		const response = await routes.handle(
-			new Request("http://localhost" + path, {
+			new Request(`http://localhost${path}`, {
 				method: "POST",
 				headers: {
 					authorization: "Bearer scoped",
@@ -206,7 +206,7 @@ test("new Origin gate preserves legacy UI/auth requests while protecting version
 	for (const path of ["/api/auth/sign-in/email", "/api/documents"]) {
 		expect(
 			rejectIntegrationOrigin(
-				new Request("http://localhost:50700" + path, {
+				new Request(`http://localhost:50700${path}`, {
 					method: "POST",
 					headers: { origin: "http://localhost:50701" },
 				}),

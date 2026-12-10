@@ -137,7 +137,7 @@ test("public web ingress reaches the real HTTP MCP transport with unchanged auth
 	try {
 		for (const path of ["/mcp", "/mcp/"]) {
 			const response = await proxyMcpRequest(
-				new Request("https://docs.example.invalid" + path, {
+				new Request(`https://docs.example.invalid${path}`, {
 					method: "POST",
 					headers: {
 						authorization: "Bearer synthetic",
