@@ -1,7 +1,12 @@
 import { expect, test } from "bun:test";
+import { sql } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 import postgres from "postgres";
-import { resolveFolderEffectiveCategory } from "../lib/content-access";
+import {
+	effectiveDocumentCategorySetCondition,
+	effectiveDocumentCategorySql,
+	resolveFolderEffectiveCategory,
+} from "../lib/content-access";
 
 const databaseUrl = process.env.CONTENT_ACCESS_TEST_DATABASE_URL;
 
@@ -36,6 +41,74 @@ test.skipIf(!databaseUrl)(
 						childId,
 					),
 				).resolves.toBe(categoryId);
+			});
+		} finally {
+			await client.end();
+		}
+	},
+);
+
+test.skipIf(!databaseUrl)(
+	"search category sets preserve tenant bounds and nearest category overrides on PostgreSQL",
+	async () => {
+		const client = postgres(databaseUrl as string, { max: 1 });
+		const dialect = new PgDialect();
+		const allowed = crypto.randomUUID();
+		const denied = crypto.randomUUID();
+		const owner = crypto.randomUUID();
+		const root = crypto.randomUUID();
+		const child = crypto.randomUUID();
+		const override = crypto.randomUUID();
+		const branch = crypto.randomUUID();
+		const remote = crypto.randomUUID();
+		const hidden = crypto.randomUUID();
+		const ctx = {
+			userId: owner,
+			workspaceId: "test-workspace",
+			source: "external",
+			role: "user",
+		} as const;
+		try {
+			await client.begin(async (tx) => {
+				await tx`CREATE TEMP TABLE folders (id uuid PRIMARY KEY, workspace_id text NOT NULL, parent_id uuid, category_id uuid) ON COMMIT DROP`;
+				await tx`CREATE TEMP TABLE docs (id integer PRIMARY KEY, workspace_id text NOT NULL, folder_id uuid, category_id uuid) ON COMMIT DROP`;
+				await tx`SET LOCAL search_path TO pg_temp`;
+				await tx`INSERT INTO folders VALUES
+					(${root}::uuid, ${ctx.workspaceId}, NULL, ${allowed}::uuid),
+					(${child}::uuid, ${ctx.workspaceId}, ${root}::uuid, NULL),
+					(${override}::uuid, ${ctx.workspaceId}, ${child}::uuid, ${denied}::uuid),
+					(${branch}::uuid, ${ctx.workspaceId}, ${override}::uuid, NULL),
+					(${remote}::uuid, 'other-workspace', ${root}::uuid, NULL),
+					(${hidden}::uuid, ${ctx.workspaceId}, ${remote}::uuid, NULL)`;
+				await tx`INSERT INTO docs VALUES
+					(1, ${ctx.workspaceId}, ${child}::uuid, NULL),
+					(2, ${ctx.workspaceId}, ${branch}::uuid, NULL),
+					(3, ${ctx.workspaceId}, ${branch}::uuid, ${allowed}::uuid),
+					(4, ${ctx.workspaceId}, ${child}::uuid, ${denied}::uuid),
+					(5, ${ctx.workspaceId}, ${hidden}::uuid, NULL),
+					(6, ${ctx.workspaceId}, NULL, NULL),
+					(7, ${ctx.workspaceId}, NULL, ${allowed}::uuid),
+					(8, 'other-workspace', ${remote}::uuid, ${allowed}::uuid)`;
+				const select = async (condition: ReturnType<typeof sql>) => {
+					const query = dialect.sqlToQuery(sql`SELECT d.id FROM docs d
+						WHERE d.workspace_id = ${ctx.workspaceId} AND ${condition} ORDER BY id`);
+					return Array.from(
+						await tx.unsafe(query.sql, query.params as never[]),
+						(row) => row.id,
+					);
+				};
+				const candidate = await select(
+					effectiveDocumentCategorySetCondition(
+						sql`d.category_id`,
+						sql`d.folder_id`,
+						ctx,
+						allowed,
+					),
+				);
+				expect(candidate).toEqual([1, 3, 7]);
+				expect(candidate).toEqual(
+					await select(effectiveDocumentCategorySql("d", ctx, allowed)),
+				);
 			});
 		} finally {
 			await client.end();
