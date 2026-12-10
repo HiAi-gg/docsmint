@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.7] — 2026-12-10
+
+- `docsmint_create_document` accepts `workspaceId`. An account-scoped server refuses to guess a workspace (`AMBIGUOUS_WORKSPACE`), so the agent tool could not create a document at all on a multi-workspace account.
+- Surface the server's own explanation for a rejected tool call and for a JSON-RPC error, redacted of the credential the request carried, instead of "The DocsMint MCP tool reported an error." without a reason.
+
 ## [1.0.6] — 2026-12-09
 
 - An account-scoped connection lists documents across every visible workspace and returns `scopedResults`, so the rows sit one level down and the panel showed "0 / 0" with "no documents yet" for a populated account. Flatten the per-scope rows, keep the workspace identity each row carries, and sum the per-scope totals.

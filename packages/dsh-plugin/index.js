@@ -1552,6 +1552,7 @@ function toolDefinitions(ctx, config) {
         properties: {
           title: { type: 'string', description: 'Document title.' },
           content: { type: 'string', description: 'Markdown body of the new document.' },
+          workspaceId: { type: 'string', description: 'Workspace ID from docsmint_list_workspace_structure(kind=workspaces). Required when the connection sees several workspaces.' },
           folderId: { type: 'string', description: 'Optional folder ID from docsmint_list_workspace_structure(kind=folders).' },
         },
       },
@@ -1574,6 +1575,7 @@ function toolDefinitions(ctx, config) {
         const result = await runCreate(ctx, config, {
           title: input.title,
           content: input.content,
+          workspaceId: input.workspaceId,
           folderId: input.folderId,
           signal: exec?.signal,
         })
