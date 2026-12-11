@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.2.12] - 2026-12-11
+
+- Fix clean npm installation of the MCP bridge.
+- Resolve category folders once per search query and verify scope before ranking.
+
 ## [2.2.11] - 2026-12-04
 
 - Add readable titles to the 24 standard DocsMint MCP tools.

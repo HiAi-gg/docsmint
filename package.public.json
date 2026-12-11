@@ -1,7 +1,7 @@
 {
   "name": "@hiai-gg/docsmint",
   "mcpName": "io.github.HiAi-gg/docsmint",
-  "version": "2.2.11",
+  "version": "2.2.12",
   "type": "module",
   "browser": {
     "./dist/backend-launcher.js": false,
@@ -387,11 +387,11 @@
     "ioredis": "^6.1.0",
     "zod": "4.6.7",
     "happy-dom": "21.0.4",
+    "postgres": "^3.4.9",
     "sharp": "0.35.6"
   },
   "peerDependencies": {
     "drizzle-orm": "^0.45.4",
-    "postgres": "^3.4.9",
     "@aws-sdk/client-s3": "^3.1181.0",
     "pino": "^10.4.0",
     "@sveltejs/kit": "3.4.1",
@@ -399,9 +399,6 @@
   },
   "peerDependenciesMeta": {
     "drizzle-orm": {
-      "optional": true
-    },
-    "postgres": {
       "optional": true
     },
     "@aws-sdk/client-s3": {

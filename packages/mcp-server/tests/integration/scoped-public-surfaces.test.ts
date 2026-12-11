@@ -1220,14 +1220,16 @@ describe("live category-scoped public surfaces", () => {
 		expect(graphVisibilityQueries.length).toBeGreaterThanOrEqual(2);
 		for (const query of vectorQueries) {
 			expect(query).toContain("deleted_at");
-			expect(query).toContain("with recursive ancestors");
-			expect(query).toContain("coalesce");
+			expect(query).toContain("with recursive visible_folders");
+			expect(query).toContain("child.category_id is null");
+			expect(query).toContain("d.category_id is null");
+			expect(query).toContain("d.folder_id in (");
 		}
 		for (const query of graphVisibilityQueries) {
 			expect(query).toContain("deleted_at");
 			expect(query).not.toContain("with recursive ancestors");
 		}
-		expect(vectorQueries[0]?.indexOf("coalesce")).toBeLessThan(
+		expect(vectorQueries[0]?.indexOf("with recursive visible_folders")).toBeLessThan(
 			vectorQueries[0]?.lastIndexOf(" limit ") ?? -1,
 		);
 	});
