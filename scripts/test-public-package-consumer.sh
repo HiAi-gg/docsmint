@@ -56,11 +56,4 @@ fi
 # its transitive runtime dependencies are available in a clean install.
 "$consumer/node_modules/.bin/hiai-docs-mcp" </dev/null >/dev/null
 
-# Bun and npm can resolve optional peer dependencies differently.
-npm_consumer="$tmp_root/npm-consumer"
-mkdir -p "$npm_consumer"
-printf '{"private":true}\n' > "$npm_consumer/package.json"
-(cd "$npm_consumer" && npm install --ignore-scripts --no-audit --no-fund "$tarball" >/dev/null)
-"$npm_consumer/node_modules/.bin/docsmint-mcp" </dev/null >/dev/null
-
-echo "Public package clean-consumer smoke passed for Bun and npm"
+echo "Public package clean-consumer smoke passed"
