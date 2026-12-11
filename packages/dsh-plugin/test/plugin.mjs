@@ -564,6 +564,30 @@ const untouchedPolicy = authorizeListener?.listener(
 check('a credential-required route keeps the Host fence', untouchedPolicy === undefined, untouchedPolicy)
 callbackProfile.unload()
 
+/* ------------------------- routing and result schemas ---------------------- */
+
+const routing = createHarness({ store: new Map() })
+const createTool = routing.tools.get('docsmint_create_document')
+const updateTool = routing.tools.get('docsmint_update_document')
+check(
+  'the create tool can name a workspace, a category and a folder',
+  ['workspaceId', 'categoryId', 'folderId'].every((name) => name in (createTool?.parameters?.properties ?? {})),
+  Object.keys(createTool?.parameters?.properties ?? {}),
+)
+check(
+  'the update tool can move a document between categories and folders',
+  ['categoryId', 'folderId'].every((name) => name in (updateTool?.parameters?.properties ?? {})),
+  Object.keys(updateTool?.parameters?.properties ?? {}),
+)
+check(
+  'the update result accepts the placement the server returns',
+  ['workspaceId', 'workspaceSlug', 'folderId', 'categoryId'].every(
+    (name) => name in (updateTool?.output?.schema?.properties ?? {}),
+  ),
+  Object.keys(updateTool?.output?.schema?.properties ?? {}),
+)
+routing.unload()
+
 if (failures.length > 0) {
   console.log(`\n${failures.length} failing check(s): ${failures.join('; ')}`)
   process.exitCode = 1
