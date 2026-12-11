@@ -175,20 +175,19 @@ On its first run, the script creates an ignored root `.env`, generates the
 database, authentication, and storage secrets, builds the PostgreSQL image,
 applies migrations, and starts the complete application.
 
-Published application images are on
-[Docker Hub](https://hub.docker.com/r/vgalibov/docsmint). There is no untagged
-`latest` image; pull the role-specific tags:
+For a reproducible installation, clone the [OSS release tag](https://github.com/HiAi-gg/docsmint/releases/tag/v2.2.12)
+before running the quickstart:
 
 ```bash
-docker pull vgalibov/docsmint:api-latest
-docker pull vgalibov/docsmint:web-latest
-docker pull vgalibov/docsmint:caddy-latest
+git clone --branch v2.2.12 --single-branch https://github.com/HiAi-gg/docsmint.git
+cd docsmint
+bash scripts/quickstart.sh
 ```
 
-Use versioned tags `api-v2.2.12`, `web-v2.2.12`, and `caddy-v2.2.12` for
-reproducible deploys. Caddy is the supporting reverse proxy with rate limiting;
-it is separate from the API and web application. The quickstart still builds the Compose stack from this repository so PostgreSQL,
-Redis, and SeaweedFS start together with the application.
+Compose builds the API and web application from that checkout and starts
+PostgreSQL, Redis and SeaweedFS alongside them. The optional Caddy profile
+provides a reverse proxy with rate limiting. See the [deployment guide](docs/DEPLOYMENT.md)
+for configuration.
 
 For OpenRouter, add one value to `.env` and run the script again:
 

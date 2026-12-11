@@ -76,10 +76,17 @@ dispatch_npm_publication() {
   # A previous dispatch may have succeeded even if the caller lost the response.
   title="npm publish $tag @ $sha"
   runs=$(gh run list --repo "$repo" --workflow ci.yml --branch main --event workflow_dispatch \
-    --limit 40 --json displayTitle,databaseId)
+    --limit 40 --json displayTitle,databaseId,status,conclusion)
   run_id=$(jq -r --arg title "$title" '[.[] | select(.displayTitle == $title)][0].databaseId // empty' <<< "$runs")
   if [[ -n "$run_id" ]]; then
-    printf 'Use the existing npm publication run: https://github.com/%s/actions/runs/%s\n' "$repo" "$run_id" >&2
+    local run run_state run_result
+    run=$(jq -r --argjson id "$run_id" '.[] | select(.databaseId == $id) | [.status, .conclusion] | @tsv' <<< "$runs")
+    IFS=$'\t' read -r run_state run_result <<< "$run"
+    if [[ "$run_state" != completed || "$run_result" == success ]]; then
+      printf 'Waiting for npm readback from https://github.com/%s/actions/runs/%s\n' "$repo" "$run_id"
+      return 0
+    fi
+    printf 'Inspect the existing npm publication run: https://github.com/%s/actions/runs/%s\n' "$repo" "$run_id" >&2
     return 75
   fi
 
