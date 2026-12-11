@@ -766,7 +766,20 @@ async function runStructure(ctx, config, kind, options = {}) {
             : []
     return { ok: true, status: 200, data: { items } }
   }
-  return mcpInvoke(ctx, config, connection, kind, { workspaceId: str(options.workspaceId) })
+  const result = await mcpInvoke(ctx, config, connection, kind, { workspaceId: str(options.workspaceId) })
+  const wanted = str(options.workspaceId)
+  // The server answers with every visible workspace, so a caller that named one
+  // must not receive the others; keep rows whose workspace matches, and keep rows
+  // that carry no workspace at all rather than hiding them silently.
+  if (result.ok && wanted && kind !== 'workspaces') {
+    const rows = Array.isArray(result.data?.items) ? result.data.items : []
+    const scoped = rows.filter((row) => {
+      const owner = str(row?.workspaceId) ?? str(row?.workspace?.id) ?? str(row?.workspace)
+      return owner === undefined || owner === wanted
+    })
+    return { ...result, data: { ...result.data, items: scoped } }
+  }
+  return result
 }
 
 /**
@@ -1854,7 +1867,7 @@ export function apply(ctx, config) {
             sendJson(res, 400, { ok: false, code: 'invalid-kind', message: 'kind must be workspaces, folders or categories.' })
             return
           }
-          const result = await runStructure(ctx, config, kind)
+          const result = await runStructure(ctx, config, kind, { workspaceId: call.params.workspaceId })
           if (!result.ok) {
             sendJson(res, 200, result)
             return

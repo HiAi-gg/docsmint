@@ -588,6 +588,43 @@ check(
 )
 routing.unload()
 
+/* --------------------------- structure workspace filter -------------------- */
+
+// A local stub keeps this test independent of the shared fixture's state.
+const structureRows = [
+  { id: 'category-kept', name: 'Kept', workspaceId: 'workspace-kept' },
+  { id: 'category-other', name: 'Other', workspaceId: 'workspace-other' },
+  { id: 'category-ownerless', name: 'Ownerless' },
+]
+const previousFetch = globalThis.fetch
+globalThis.fetch = async (input, init = {}) => {
+  const body = init.body ? JSON.parse(init.body) : {}
+  const result = body.method === 'initialize'
+    ? { protocolVersion: '2025-06-18', capabilities: {}, serverInfo: { name: 'fixture', version: '1' } }
+    : body.method === 'tools/list'
+      ? { tools: [{ name: 'list_workspace_structure', inputSchema: { type: 'object', properties: { kind: { const: 'categories' }, workspaceId: {} }, required: ['kind'] } }] }
+      : { structuredContent: { items: structureRows }, content: [] }
+  return Response.json({ jsonrpc: '2.0', id: body.id ?? 1, result })
+}
+const scopedStructureProfile = createHarness({
+  store: new Map([
+    ['DOCSMINT_API_KEY', 'structure-key'],
+    ['DOCSMINT_ENDPOINT', 'http://127.0.0.1:59999'],
+    ['DOCSMINT_MODE', 'mcp'],
+  ]),
+})
+const scopedStructureCall = await rpc(scopedStructureProfile.routes, 'structure', {
+  kind: 'categories',
+  workspaceId: 'workspace-kept',
+})
+check(
+  'structure keeps the named workspace and drops the others',
+  scopedStructureCall.body?.items?.map((row) => row.id).join(',') === 'category-kept,category-ownerless',
+  scopedStructureCall.body,
+)
+globalThis.fetch = previousFetch
+scopedStructureProfile.unload()
+
 if (failures.length > 0) {
   console.log(`\n${failures.length} failing check(s): ${failures.join('; ')}`)
   process.exitCode = 1
