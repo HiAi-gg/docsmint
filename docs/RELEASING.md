@@ -33,12 +33,9 @@ and the GitHub Release, not in this file.
    Write reviewed `docs/release/v<version>-notes.md` with benefits, installation
    links, compatibility, and upgrade instructions. CI uses this exact Markdown
    for both new and existing GitHub Releases; missing notes fail publication.
-   Keep `docs/release/docker-hub-description.md` current with image roles and
-   supported tags. CI synchronizes and verifies the Docker Hub description
-   using the existing `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` secrets.
-   The token needs permission to update repository metadata. API, Web, and
-   Proxy images receive role-specific OCI titles and descriptions, plus the
-   Apache-2.0 license, source repository, release version, and commit revision.
+   The self-hosted quickstart builds application images from the tagged source.
+   When separately publishing images, verify the registry and tags before
+   documenting them as available.
 3. Keep the version synchronized in:
    - root `package.json` and `bun.lock` workspace snapshots
    - `package.public.json`
@@ -140,18 +137,20 @@ Publishing is a separate, explicitly authorized operation.
    `ghcr.io/hiai-gg/docsmint-npm` with ORAS, and dispatches `ci.yml` with the OCI
    manifest digest and the archive SHA-512. The publication workflow checks the annotated
    tag and exact main SHA, obtains package-scoped npm authorization through
-   Trusted Publishing, publishes the archive, and compares the public npm
-   metadata and downloaded archive with the BUILD-01 checksum.
-8. The native release timer confirms the npm artifact and updates MCP Registry
+   Trusted Publishing, and submits the archive once. npm scans accepted packages
+   before making them installable. GitHub Actions exits after npm accepts the
+   package.
+8. The native release timer waits for the public archive, checks npm metadata
+   and the downloaded archive against the BUILD-01 checksum, and updates MCP Registry
    using its existing scoped credential. For manual continuation, run
    `bash scripts/publish-native.sh <main-sha> <BUILD-01-job-id> --resume`
    with `DOCSMINT_MCP_GITHUB_TOKEN_FILE` set. After a failed npm workflow,
-   inspect that run and rerun it after resolving the cause. The timer reuses
-   the recorded run and avoids dispatching another one on the next poll.
-9. Confirm the npm package and published Docker images report the released
-   version. Verify the draft GitHub Release notes and assets before publishing
-   the release from `docs/release/v<version>-notes.md`. Docker images, builds,
-   integration tests, and deployments use the existing native process.
+   inspect the run. If npm accepted the package, wait for the public archive
+   and resume verification. Rerun after correcting a failed submission. The
+   timer reuses the recorded run on subsequent polls.
+9. Confirm the public npm package reports the released version and passes a clean
+   installation. Publish the GitHub Release from `docs/release/v<version>-notes.md`
+   with the verified archive. Builds, scans and integration tests use BUILD-01.
 10. Confirm `io.github.HiAi-gg/docsmint` resolves in the official MCP Registry.
 11. Confirm the LobeHub Market API reports the tagged version and the expected
     tools, prompts, and resources. `lhm.plugin.json` is version-checked by the

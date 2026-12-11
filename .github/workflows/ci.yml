@@ -112,7 +112,7 @@ jobs:
           console.log('npm accepted the workflow identity for @hiai-gg/docsmint')
           JS
 
-      - name: Publish when requested and verify npm readback
+      - name: Publish or verify the public npm archive
         shell: bash
         run: |
           cd "$RUNNER_TEMP/docsmint-npm"
@@ -127,11 +127,8 @@ jobs:
             current_main=$(git ls-remote --exit-code "https://github.com/$GITHUB_REPOSITORY.git" refs/heads/main | cut -f1)
             [[ "$current_main" == "$RELEASE_COMMIT" ]]
             npm publish ./package.tgz --access public --ignore-scripts --registry https://registry.npmjs.org
-            for attempt in {1..12}; do
-              status=$(curl -sS --max-time 20 -o npm.json -w '%{http_code}' "$url?verify=$attempt")
-              [[ "$status" != 200 ]] || break
-              sleep 5
-            done
+            printf 'npm accepted @hiai-gg/docsmint@%s. The native release checks public availability and integrity before MCP Registry publication.\n' "$version"
+            exit 0
           fi
 
           [[ "$status" == 200 ]]
