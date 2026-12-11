@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.10] — 2026-12-11
+
+- `docsmint_list_workspace_structure` now honours `workspaceId`: the panel bridge dropped the parameter entirely and the server answers with every visible workspace, so a caller naming one still received all of them. The bridge forwards it, rows whose workspace does not match are dropped, and rows carrying no workspace stay visible.
+
 ## [1.0.9] — 2026-12-11
 
 - `docsmint_create_document` accepts `categoryId`, so a document is filed under the category its project owns instead of landing uncategorised; `docsmint_update_document` accepts `categoryId` and `folderId` to move an existing document into place. The argument mapper already forwards declared fields, so both reach `save_document` unchanged.
