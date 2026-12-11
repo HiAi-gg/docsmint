@@ -126,6 +126,7 @@ echo 'Clean Bun Consumer'
   )
   (
     bash scripts/test-public-package-consumer.sh
+    bash scripts/test-npm-mcp-consumer.sh "$receipts/package.tgz"
   )
 )
 
