@@ -713,6 +713,8 @@ async function runUpdate(ctx, config, options = {}) {
   const title = str(options.title)
   if (title) body.title = title
   if (typeof options.content === 'string') body.content = options.content
+  if (str(options.categoryId)) body.categoryId = str(options.categoryId)
+  if (str(options.folderId)) body.folderId = str(options.folderId)
   if (Object.keys(body).length === 0) return failure('empty-update', 'Nothing to update.', 400)
 
   if (connection.mode !== 'mcp') {
@@ -722,7 +724,13 @@ async function runUpdate(ctx, config, options = {}) {
       signal: options.signal,
     })
   }
-  return mcpInvoke(ctx, config, connection, 'update', { id, title: body.title, content: body.content })
+  return mcpInvoke(ctx, config, connection, 'update', {
+    id,
+    title: body.title,
+    content: body.content,
+    categoryId: body.categoryId,
+    folderId: body.folderId,
+  })
 }
 
 /**
@@ -1559,6 +1567,7 @@ function toolDefinitions(ctx, config) {
           title: { type: 'string', description: 'Document title.' },
           content: { type: 'string', description: 'Markdown body of the new document.' },
           workspaceId: { type: 'string', description: 'Workspace ID from docsmint_list_workspace_structure(kind=workspaces). Required when the connection sees several workspaces.' },
+          categoryId: { type: 'string', description: 'Optional category ID from docsmint_list_workspace_structure(kind=categories). File the document under the category its project owns.' },
           folderId: { type: 'string', description: 'Optional folder ID from docsmint_list_workspace_structure(kind=folders).' },
         },
       },
@@ -1582,6 +1591,7 @@ function toolDefinitions(ctx, config) {
           title: input.title,
           content: input.content,
           workspaceId: input.workspaceId,
+          categoryId: input.categoryId,
           folderId: input.folderId,
           signal: exec?.signal,
         })
@@ -1602,6 +1612,8 @@ function toolDefinitions(ctx, config) {
           id: { type: 'string', description: 'Document id from docsmint_search.' },
           title: { type: 'string', description: 'New title; omit to keep the current one.' },
           content: { type: 'string', description: 'New Markdown body; omit to keep the current one.' },
+          categoryId: { type: 'string', description: 'Category to file the document under; omit to keep its placement.' },
+          folderId: { type: 'string', description: 'Folder to file the document under; omit to keep its placement.' },
         },
       },
       output: {
@@ -1639,6 +1651,8 @@ function toolDefinitions(ctx, config) {
           id: input.id,
           title: input.title,
           content: input.content,
+          categoryId: input.categoryId,
+          folderId: input.folderId,
           signal: exec?.signal,
         })
         if (!result.ok) throwFailure(result)

@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.9] — 2026-12-11
+
+- `docsmint_create_document` accepts `categoryId`, so a document is filed under the category its project owns instead of landing uncategorised; `docsmint_update_document` accepts `categoryId` and `folderId` to move an existing document into place. The argument mapper already forwards declared fields, so both reach `save_document` unchanged.
+
 ## [1.0.8] — 2026-12-10
 
 - `docsmint_update_document` rejected its own valid result: the server returns `workspaceId`, `workspaceSlug`, `folderId` and `categoryId`, which the output schema did not declare, so the tool failed on validation after the document had already been written.
