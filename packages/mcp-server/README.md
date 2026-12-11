@@ -74,13 +74,13 @@ not install or expose the DocsMint Cloud OAuth authorization server.
 ### Run with Bun
 
 ```bash
-bunx --package @hiai-gg/docsmint@2.2.11 docsmint-mcp
+bunx --package @hiai-gg/docsmint@2.2.12 docsmint-mcp
 ```
 
 ### Run with NPX
 
 ```bash
-npx --yes --package @hiai-gg/docsmint@2.2.11 docsmint-mcp
+npx --yes --package @hiai-gg/docsmint@2.2.12 docsmint-mcp
 ```
 
 ### Run from a local checkout
@@ -101,7 +101,7 @@ All three methods run the same stdio server from `@hiai-gg/docsmint`.
   "mcpServers": {
     "docsmint": {
       "command": "npx",
-      "args": ["--yes", "--package", "@hiai-gg/docsmint@2.2.11", "docsmint-mcp"],
+      "args": ["--yes", "--package", "@hiai-gg/docsmint@2.2.12", "docsmint-mcp"],
       "env": {
         "HIAI_DOCS_URL": "http://localhost:50700",
         "HIAI_DOCS_API_KEY": "your-global-or-category-key"
