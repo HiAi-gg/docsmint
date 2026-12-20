@@ -2,13 +2,8 @@
 
 ## Supported Versions
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 1.0.x   | :white_check_mark: |
-| < 1.0   | :x:                |
-
-Security fixes land on the current minor line. Upgrade to 1.0.x for supported
-self-hosted deployments.
+Security fixes target the latest stable self-hosted release. Older lines do
+not receive automatic backports. Upgrade to the latest security patch.
 
 ## Reporting a Vulnerability
 
@@ -22,7 +17,8 @@ For OSS or self-hosted vulnerabilities, please report responsibly.
 
 **Do NOT open a public GitHub issue for security vulnerabilities.**
 
-Instead, please email: **hi@docsmint.com**
+Use [GitHub private vulnerability reporting](https://github.com/HiAi-gg/docsmint/security/advisories/new)
+or email **hi@docsmint.com**. Do not send live credentials or customer data.
 
 ### What to include
 

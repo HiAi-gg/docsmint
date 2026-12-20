@@ -48,6 +48,7 @@ import {
 	stagePendingAttachmentCleanup,
 } from "../../lib/attachment-upload-cleanup";
 import { recordAuditEvent } from "../../lib/audit";
+import { verifiedClientIp } from "../../lib/client-ip";
 import { config } from "../../lib/config";
 import {
 	canAccessContent,
@@ -488,10 +489,7 @@ async function withDocumentLocationNames<
 export const documentRoutes = new Elysia({ prefix: "/api" })
 	// GET /api/documents — List documents with pagination
 	.get("/documents", async ({ query, set, request }) => {
-		const ip =
-			request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-			request.headers.get("x-real-ip") ??
-			"unknown";
+		const ip = verifiedClientIp(request);
 		const rl = await documentRateLimiter(ip, request);
 		if (!rl.allowed) {
 			set.status = 429;
@@ -915,10 +913,7 @@ export const documentRoutes = new Elysia({ prefix: "/api" })
 			}
 		}
 
-		const ip =
-			request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-			request.headers.get("x-real-ip") ??
-			"unknown";
+		const ip = verifiedClientIp(request);
 		const rl = await writeRateLimiter(ip, request);
 		if (!rl.allowed) {
 			set.status = 429;
@@ -1114,10 +1109,7 @@ export const documentRoutes = new Elysia({ prefix: "/api" })
 			invalidateDocListCache(userId, ctx.workspaceId);
 			set.status = 201;
 
-			const ipAddress =
-				request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-				request.headers.get("x-real-ip") ??
-				"";
+			const ipAddress = verifiedClientIp(request);
 			const userAgent = request.headers.get("user-agent") ?? "";
 			recordAuditEvent({
 				actorId: userId,
@@ -1265,10 +1257,7 @@ export const documentRoutes = new Elysia({ prefix: "/api" })
 				return { error: "Invalid document id" };
 			}
 			const documentId = parsedParams.data.id;
-			const ip =
-				request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-				request.headers.get("x-real-ip") ??
-				"unknown";
+			const ip = verifiedClientIp(request);
 			const rl = await writeRateLimiter(ip, request);
 			if (!rl.allowed) {
 				set.status = 429;
@@ -1546,10 +1535,7 @@ export const documentRoutes = new Elysia({ prefix: "/api" })
 			set.status = 400;
 			return { error: "Invalid document id" };
 		}
-		const ip =
-			request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-			request.headers.get("x-real-ip") ??
-			"unknown";
+		const ip = verifiedClientIp(request);
 		const rl = await documentRateLimiter(ip, request);
 		if (!rl.allowed) {
 			set.status = 429;
@@ -1621,10 +1607,7 @@ export const documentRoutes = new Elysia({ prefix: "/api" })
 			set.status = 400;
 			return { error: "Invalid document id" };
 		}
-		const ip =
-			request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-			request.headers.get("x-real-ip") ??
-			"unknown";
+		const ip = verifiedClientIp(request);
 		const rl = await documentRateLimiter(ip, request);
 		if (!rl.allowed) {
 			set.status = 429;
@@ -1791,10 +1774,7 @@ export const documentRoutes = new Elysia({ prefix: "/api" })
 			set.status = 400;
 			return { error: "Invalid document id" };
 		}
-		const ip =
-			request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-			request.headers.get("x-real-ip") ??
-			"unknown";
+		const ip = verifiedClientIp(request);
 		const rl = await writeRateLimiter(ip, request);
 		if (!rl.allowed) {
 			set.status = 429;
@@ -1857,10 +1837,7 @@ export const documentRoutes = new Elysia({ prefix: "/api" })
 		return { documentId: document.id, ...queued };
 	})
 	.get("/documents/:id", async ({ params, set, request }) => {
-		const ip =
-			request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-			request.headers.get("x-real-ip") ??
-			"unknown";
+		const ip = verifiedClientIp(request);
 		const rl = await documentRateLimiter(ip, request);
 		if (!rl.allowed) {
 			set.status = 429;
@@ -1986,10 +1963,7 @@ export const documentRoutes = new Elysia({ prefix: "/api" })
 
 	// PATCH /api/documents/:id — Update document, save version before
 	.patch("/documents/:id", async ({ params, request, set }) => {
-		const ip =
-			request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-			request.headers.get("x-real-ip") ??
-			"unknown";
+		const ip = verifiedClientIp(request);
 		const rl = await writeRateLimiter(ip, request);
 		if (!rl.allowed) {
 			set.status = 429;
@@ -2326,10 +2300,7 @@ export const documentRoutes = new Elysia({ prefix: "/api" })
 				invalidateDocListCache(userId, ctx.workspaceId),
 			]);
 
-			const ipAddress =
-				request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-				request.headers.get("x-real-ip") ??
-				"";
+			const ipAddress = verifiedClientIp(request);
 			const userAgent = request.headers.get("user-agent") ?? "";
 			recordAuditEvent({
 				actorId: userId,
@@ -2355,10 +2326,7 @@ export const documentRoutes = new Elysia({ prefix: "/api" })
 
 	// POST /api/documents/:id/duplicate — Duplicate document with "(Copy)" suffix
 	.post("/documents/:id/duplicate", async ({ params, request, set }) => {
-		const ip =
-			request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-			request.headers.get("x-real-ip") ??
-			"unknown";
+		const ip = verifiedClientIp(request);
 		const rl = await writeRateLimiter(ip, request);
 		if (!rl.allowed) {
 			set.status = 429;
@@ -3056,10 +3024,7 @@ export const documentRoutes = new Elysia({ prefix: "/api" })
 	// DELETE /api/documents/:id — move document to trash. Use the explicit
 	// trash purge endpoint for irreversible deletion.
 	.delete("/documents/:id", async ({ params, set, request }) => {
-		const ip =
-			request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-			request.headers.get("x-real-ip") ??
-			"unknown";
+		const ip = verifiedClientIp(request);
 		const rl = await writeRateLimiter(ip, request);
 		if (!rl.allowed) {
 			set.status = 429;
@@ -3141,10 +3106,7 @@ export const documentRoutes = new Elysia({ prefix: "/api" })
 			invalidateDocCache(params.id);
 			invalidateDocListCache(userId, ctx.workspaceId);
 
-			const ipAddress =
-				request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-				request.headers.get("x-real-ip") ??
-				"";
+			const ipAddress = verifiedClientIp(request);
 			const userAgent = request.headers.get("user-agent") ?? "";
 			recordAuditEvent({
 				actorId: userId,
@@ -3251,10 +3213,7 @@ export const documentRoutes = new Elysia({ prefix: "/api" })
 
 	.post("/documents/import", async ({ request, set }) => {
 		const importRequestId = crypto.randomUUID();
-		const ip =
-			request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-			request.headers.get("x-real-ip") ??
-			"unknown";
+		const ip = verifiedClientIp(request);
 		const rl = await writeRateLimiter(ip, request);
 		if (!rl.allowed) {
 			set.status = 429;

@@ -50,6 +50,7 @@ import {
 	pendingWebpAttachmentKey,
 	prepareAttachmentWebp,
 } from "../../lib/attachment-webp";
+import { verifiedClientIp } from "../../lib/client-ip";
 import { config } from "../../lib/config";
 import {
 	canAccessContent,
@@ -373,11 +374,7 @@ function uploadClaimsTenantContext(claims: {
 }
 
 async function getClientIp(request: Request): Promise<string> {
-	return (
-		request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-		request.headers.get("x-real-ip") ??
-		"unknown"
-	);
+	return verifiedClientIp(request);
 }
 
 export const attachmentRoutes = new Elysia({ prefix: "/api" })

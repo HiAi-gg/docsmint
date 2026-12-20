@@ -10,6 +10,7 @@ import { Elysia } from "elysia";
 import { nanoid } from "nanoid";
 import { z } from "zod";
 import { recordAuditEvent } from "../../lib/audit";
+import { verifiedClientIp } from "../../lib/client-ip";
 import {
 	canAccessContent,
 	effectiveDocumentCategoryCondition,
@@ -176,11 +177,7 @@ async function checkRateLimit(
 // ============================================
 
 function getClientIp(request: Request): string {
-	return (
-		request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-		request.headers.get("x-real-ip") ??
-		"unknown"
-	);
+	return verifiedClientIp(request);
 }
 
 async function isDocumentInSharedCategory(
@@ -383,10 +380,7 @@ export const shareRoutes = new Elysia({ prefix: "/api/share" })
 			"Share link created",
 		);
 
-		const ipAddress =
-			request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-			request.headers.get("x-real-ip") ??
-			"";
+		const ipAddress = verifiedClientIp(request);
 		const userAgent = request.headers.get("user-agent") ?? "";
 		recordAuditEvent({
 			actorId: userId,
@@ -804,10 +798,7 @@ export const shareRoutes = new Elysia({ prefix: "/api/share" })
 
 		logger.info({ shareId: id, userId }, "Share link revoked");
 
-		const ipAddress =
-			request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-			request.headers.get("x-real-ip") ??
-			"";
+		const ipAddress = verifiedClientIp(request);
 		const userAgent = request.headers.get("user-agent") ?? "";
 		recordAuditEvent({
 			actorId: userId,

@@ -6,6 +6,7 @@ import {
 	isAccountPurgeFencedError,
 } from "../../lib/account-purge-fence";
 import { recordAuditEvent } from "../../lib/audit";
+import { verifiedClientIp } from "../../lib/client-ip";
 import {
 	canAccessContent,
 	effectiveDocumentCategoryCondition,
@@ -18,10 +19,7 @@ import { rateLimitHeaders, writeRateLimiter } from "../middleware/rate-limit";
 export const visibilityRoutes = new Elysia({ prefix: "/api" })
 	// POST /api/documents/:id/publish — set visibility to 'public'
 	.post("/documents/:id/publish", async ({ params, set, request }) => {
-		const ip =
-			request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-			request.headers.get("x-real-ip") ??
-			"unknown";
+		const ip = verifiedClientIp(request);
 		const rl = await writeRateLimiter(ip, request);
 		if (!rl.allowed) {
 			set.status = 429;
@@ -106,10 +104,7 @@ export const visibilityRoutes = new Elysia({ prefix: "/api" })
 				return { error: "Document not found" };
 			}
 
-			const ipAddress =
-				request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-				request.headers.get("x-real-ip") ??
-				"";
+			const ipAddress = verifiedClientIp(request);
 			const userAgent = request.headers.get("user-agent") ?? "";
 			recordAuditEvent({
 				actorId: userId,
@@ -134,10 +129,7 @@ export const visibilityRoutes = new Elysia({ prefix: "/api" })
 
 	// POST /api/documents/:id/unpublish — set visibility to 'private'
 	.post("/documents/:id/unpublish", async ({ params, set, request }) => {
-		const ip =
-			request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-			request.headers.get("x-real-ip") ??
-			"unknown";
+		const ip = verifiedClientIp(request);
 		const rl = await writeRateLimiter(ip, request);
 		if (!rl.allowed) {
 			set.status = 429;
@@ -222,10 +214,7 @@ export const visibilityRoutes = new Elysia({ prefix: "/api" })
 				return { error: "Document not found" };
 			}
 
-			const ipAddress =
-				request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-				request.headers.get("x-real-ip") ??
-				"";
+			const ipAddress = verifiedClientIp(request);
 			const userAgent = request.headers.get("user-agent") ?? "";
 			recordAuditEvent({
 				actorId: userId,

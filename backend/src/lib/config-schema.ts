@@ -221,6 +221,7 @@ export const envSchema = z
 				)
 				.optional(),
 		),
+		DOCSMINT_TRUSTED_PROXIES: z.string().default(""),
 		API_PORT: z.coerce.number().default(50700),
 		NODE_ENV: z
 			.enum(["development", "production", "test"])

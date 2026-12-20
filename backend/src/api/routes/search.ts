@@ -6,6 +6,7 @@ import { z } from "zod";
 import { getEmbedding } from "../../embedding";
 import type { EmbeddingResult } from "../../embedding/result";
 import { EMBEDDING_NORM_EPSILON } from "../../embedding/validation";
+import { verifiedClientIp } from "../../lib/client-ip";
 import { config } from "../../lib/config";
 import {
 	type ContentAccess,
@@ -173,10 +174,7 @@ export function createSearchRoutes(
 ) {
 	return new Elysia({ prefix: "/api/search" })
 		.get("/", async ({ query, set, request }) => {
-			const ip =
-				request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-				request.headers.get("x-real-ip") ??
-				"unknown";
+			const ip = verifiedClientIp(request);
 			const rl = await searchRateLimiter(ip, request);
 			if (!rl.allowed) {
 				set.status = 429;
@@ -412,10 +410,7 @@ export function createSearchRoutes(
 			}
 		})
 		.get("/suggest", async ({ query, set, request }) => {
-			const ip =
-				request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-				request.headers.get("x-real-ip") ??
-				"unknown";
+			const ip = verifiedClientIp(request);
 			const rl = await searchRateLimiter(ip, request);
 			if (!rl.allowed) {
 				set.status = 429;

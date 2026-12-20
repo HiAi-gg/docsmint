@@ -23,6 +23,7 @@ import {
 	embeddingHealthStatColumns,
 	embeddingProfileId,
 } from "../../embedding/validation";
+import { verifiedClientIp } from "../../lib/client-ip";
 import { config } from "../../lib/config";
 import { getGraphDb } from "../../lib/graph/init";
 import { logger } from "../../lib/logger";
@@ -44,11 +45,7 @@ import { verifyAdminKey } from "./admin-auth";
  * is consistent across the API surface.
  */
 function clientIp(request: Request): string {
-	return (
-		request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-		request.headers.get("x-real-ip") ??
-		"unknown"
-	);
+	return verifiedClientIp(request);
 }
 
 export const adminRoutes = new Elysia({ prefix: "/api/admin" })

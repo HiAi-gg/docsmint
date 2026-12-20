@@ -1,4 +1,5 @@
 import { json } from "@sveltejs/kit";
+import { forwardPeer } from "../../../lib/server/forward-peer";
 import type { RequestHandler } from "./$types";
 
 const API_BASE = process.env.API_URL || "http://localhost:50700";
@@ -26,12 +27,14 @@ async function proxy(
 	request: Request,
 	params: { path?: string },
 	fetch: typeof globalThis.fetch,
+	getClientAddress: () => string,
 ): Promise<Response> {
 	const path = params.path;
 	const url = new URL(request.url);
 	const targetUrl = `${API_BASE}/api/${path}${url.search}`;
 
 	const headers = buildHeaders(request);
+	forwardPeer(headers, getClientAddress);
 
 	if (["POST", "PUT", "PATCH", "DELETE"].includes(request.method)) {
 		const csrfToken = await getCsrfToken();
@@ -74,6 +77,10 @@ async function proxy(
 			"content-type",
 			response.headers.get("content-type") || "application/json",
 		);
+		for (const name of ["retry-after", "x-ratelimit-remaining"]) {
+			const value = response.headers.get(name);
+			if (value) responseHeaders.set(name, value);
+		}
 		const cacheControl = response.headers.get("cache-control");
 		if (cacheControl) {
 			responseHeaders.set("cache-control", cacheControl);
@@ -95,17 +102,37 @@ async function proxy(
 	}
 }
 
-export const GET: RequestHandler = async ({ request, params, fetch }) =>
-	proxy(request, params, fetch);
+export const GET: RequestHandler = async ({
+	request,
+	params,
+	fetch,
+	getClientAddress,
+}) => proxy(request, params, fetch, getClientAddress);
 
-export const POST: RequestHandler = async ({ request, params, fetch }) =>
-	proxy(request, params, fetch);
+export const POST: RequestHandler = async ({
+	request,
+	params,
+	fetch,
+	getClientAddress,
+}) => proxy(request, params, fetch, getClientAddress);
 
-export const PUT: RequestHandler = async ({ request, params, fetch }) =>
-	proxy(request, params, fetch);
+export const PUT: RequestHandler = async ({
+	request,
+	params,
+	fetch,
+	getClientAddress,
+}) => proxy(request, params, fetch, getClientAddress);
 
-export const PATCH: RequestHandler = async ({ request, params, fetch }) =>
-	proxy(request, params, fetch);
+export const PATCH: RequestHandler = async ({
+	request,
+	params,
+	fetch,
+	getClientAddress,
+}) => proxy(request, params, fetch, getClientAddress);
 
-export const DELETE: RequestHandler = async ({ request, params, fetch }) =>
-	proxy(request, params, fetch);
+export const DELETE: RequestHandler = async ({
+	request,
+	params,
+	fetch,
+	getClientAddress,
+}) => proxy(request, params, fetch, getClientAddress);

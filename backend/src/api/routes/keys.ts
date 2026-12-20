@@ -16,6 +16,7 @@ import {
 } from "../../lib/api-keys";
 import { recordAuditEvent } from "../../lib/audit";
 import { resolveBrowserSessionUserId } from "../../lib/auth-principal";
+import { verifiedClientIp } from "../../lib/client-ip";
 import { config } from "../../lib/config";
 import { logger } from "../../lib/logger";
 import { withTenant } from "../../lib/with-tenant";
@@ -27,10 +28,7 @@ const namedKeySchema = z.object({
 });
 
 async function enforceKeyWriteRateLimit(request: Request) {
-	const ip =
-		request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-		request.headers.get("x-real-ip") ??
-		"unknown";
+	const ip = verifiedClientIp(request);
 	return writeRateLimiter(ip, request);
 }
 
@@ -46,10 +44,7 @@ function auditKeyCreation(
 		resourceType: "api-key",
 		resourceId,
 		details,
-		ipAddress:
-			request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-			request.headers.get("x-real-ip") ??
-			"",
+		ipAddress: verifiedClientIp(request),
 		userAgent: request.headers.get("user-agent") ?? "",
 	}).catch(() => {});
 }
@@ -188,10 +183,7 @@ export const keysRoutes = new Elysia({ prefix: "/api" })
 	})
 	// GET /api/keys — List user's API keys
 	.get("/keys", async ({ request, set }) => {
-		const ip =
-			request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-			request.headers.get("x-real-ip") ??
-			"unknown";
+		const ip = verifiedClientIp(request);
 		const rl = await writeRateLimiter(ip, request);
 		if (!rl.allowed) {
 			set.status = 429;
@@ -218,10 +210,7 @@ export const keysRoutes = new Elysia({ prefix: "/api" })
 
 	// DELETE /api/keys/:id — Revoke API key
 	.delete("/keys/:id", async ({ params, request, set }) => {
-		const ip =
-			request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-			request.headers.get("x-real-ip") ??
-			"unknown";
+		const ip = verifiedClientIp(request);
 		const rl = await writeRateLimiter(ip, request);
 		if (!rl.allowed) {
 			set.status = 429;
@@ -249,10 +238,7 @@ export const keysRoutes = new Elysia({ prefix: "/api" })
 				return { error: "API key not found" };
 			}
 
-			const ipAddress =
-				request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-				request.headers.get("x-real-ip") ??
-				"";
+			const ipAddress = verifiedClientIp(request);
 			const userAgent = request.headers.get("user-agent") ?? "";
 			recordAuditEvent({
 				actorId: userId,

@@ -4,6 +4,7 @@ import { Elysia } from "elysia";
 import { z } from "zod";
 import { translateAccountPurgeFencedError } from "../../lib/account-purge-fence";
 import { buildApiAccessValues } from "../../lib/category-api-access";
+import { verifiedClientIp } from "../../lib/client-ip";
 import {
 	canAccessContent,
 	canManageCategories,
@@ -149,10 +150,7 @@ export const categoryRoutes = new Elysia({ prefix: "/api" })
 		}
 	})
 	.post("/categories", async ({ request, set }) => {
-		const ip =
-			request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-			request.headers.get("x-real-ip") ??
-			"unknown";
+		const ip = verifiedClientIp(request);
 		const rl = await writeRateLimiter(ip);
 		if (!rl.allowed) {
 			set.status = 429;
@@ -223,10 +221,7 @@ export const categoryRoutes = new Elysia({ prefix: "/api" })
 		}
 	})
 	.patch("/categories/:id", async ({ params, request, set }) => {
-		const ip =
-			request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-			request.headers.get("x-real-ip") ??
-			"unknown";
+		const ip = verifiedClientIp(request);
 		const rl = await writeRateLimiter(ip);
 		if (!rl.allowed) {
 			set.status = 429;
@@ -382,10 +377,7 @@ export const categoryRoutes = new Elysia({ prefix: "/api" })
 		}
 	})
 	.delete("/categories/:id", async ({ params, set, request }) => {
-		const ip =
-			request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-			request.headers.get("x-real-ip") ??
-			"unknown";
+		const ip = verifiedClientIp(request);
 		const rl = await writeRateLimiter(ip);
 		if (!rl.allowed) {
 			set.status = 429;

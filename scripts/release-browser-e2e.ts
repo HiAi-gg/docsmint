@@ -217,7 +217,6 @@ async function runFlow(
 			"headers",
 			JSON.stringify({
 				Origin: baseUrl,
-				"X-Forwarded-For": mode === "desktop" ? "127.0.0.77" : "127.0.0.78",
 			}),
 		]);
 		if (mode === "mobile") {

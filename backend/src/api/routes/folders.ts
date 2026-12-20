@@ -9,6 +9,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { Elysia } from "elysia";
 import { z } from "zod";
 import { translateAccountPurgeFencedError } from "../../lib/account-purge-fence";
+import { verifiedClientIp } from "../../lib/client-ip";
 import {
 	canAccessContent,
 	effectiveDocumentCategoryCondition,
@@ -346,10 +347,7 @@ export const folderRoutes = new Elysia({ prefix: "/api/folders" })
 		}
 	})
 	.post("/", async ({ request, set }) => {
-		const ip =
-			request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-			request.headers.get("x-real-ip") ??
-			"unknown";
+		const ip = verifiedClientIp(request);
 		const rl = await writeRateLimiter(ip, request);
 		if (!rl.allowed) {
 			set.status = 429;
@@ -552,10 +550,7 @@ export const folderRoutes = new Elysia({ prefix: "/api/folders" })
 		}
 	})
 	.patch("/:id", async ({ params, request, set }) => {
-		const ip =
-			request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-			request.headers.get("x-real-ip") ??
-			"unknown";
+		const ip = verifiedClientIp(request);
 		const rl = await writeRateLimiter(ip, request);
 		if (!rl.allowed) {
 			set.status = 429;
@@ -783,10 +778,7 @@ export const folderRoutes = new Elysia({ prefix: "/api/folders" })
 		}
 	})
 	.delete("/:id", async ({ params, set, request }) => {
-		const ip =
-			request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-			request.headers.get("x-real-ip") ??
-			"unknown";
+		const ip = verifiedClientIp(request);
 		const rl = await writeRateLimiter(ip, request);
 		if (!rl.allowed) {
 			set.status = 429;

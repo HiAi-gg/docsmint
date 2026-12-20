@@ -154,6 +154,7 @@ services:
       GRAPH_EXTRACT_FALLBACK_2_MODEL: ${GRAPH_EXTRACT_FALLBACK_2_MODEL:-google/gemma-4-31b-it}
       GRAPH_EXTRACT_MIN_CONFIDENCE: ${GRAPH_EXTRACT_MIN_CONFIDENCE:-0.5}
       # API_PORT controls only the published host mapping above.
+      DOCSMINT_TRUSTED_PROXIES: "@web"
       API_PORT: 50700
       NODE_ENV: development
       BODY_SIZE_LIMIT: "10485760"
@@ -180,7 +181,7 @@ services:
     working_dir: /mnt/ai_data/projects/hiai-docs
     restart: unless-stopped
     ports:
-      - "${WEB_PORT:-50701}:50701"
+      - "127.0.0.1:${WEB_PORT:-50701}:50701"
     volumes:
       - ./:/mnt/ai_data/projects/hiai-docs
       - ../../packages/hiai-ui:/mnt/ai_data/packages/hiai-ui

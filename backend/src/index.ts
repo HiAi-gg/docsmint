@@ -13,6 +13,7 @@ import { createHealthRoutes } from "./api/routes/health";
 import { translateAccountPurgeFencedError } from "./lib/account-purge-fence";
 import { ensureApiKeyOwner } from "./lib/api-key-owner";
 import { startAttachmentUploadCleanup } from "./lib/attachment-upload-cleanup";
+import { bindClientIp, proxyPeers } from "./lib/client-ip";
 import { config } from "./lib/config";
 import { client } from "./lib/db";
 import { drainLegacyEmbeddingQueue } from "./lib/embedding-queue";
@@ -164,7 +165,7 @@ const swaggerConfig = {
 		},
 		info: {
 			title: "DocsMint API",
-			version: "2.2.12",
+			version: "2.2.13",
 			description:
 				"Self-hosted AI-native knowledge workspace and installable PWA with hybrid search, GraphRAG, REST, SDK, CLI, and MCP access for people and AI agents.",
 			contact: { name: "HiAi-gg", url: "https://github.com/HiAi-gg/docsmint" },
@@ -200,7 +201,15 @@ const swaggerConfig = {
 
 const integrationOrigins = integrationAllowedOrigins(config);
 
+const trustedPeers = proxyPeers(config.DOCSMINT_TRUSTED_PROXIES);
 const app = new Elysia()
+	.onRequest(async ({ request, server }) => {
+		bindClientIp(
+			request,
+			server?.requestIP(request)?.address,
+			await trustedPeers(),
+		);
+	})
 	.use(bodySizeLimit)
 	.onRequest(({ request, set }) => {
 		const rejected = rejectIntegrationOrigin(request, integrationOrigins);

@@ -5,9 +5,13 @@ import type { RequestHandler } from "./$types";
 export const trailingSlash = "ignore";
 const API_BASE = process.env.API_URL || "http://localhost:50700";
 // event.fetch injects the frontend Origin on unsafe cross-origin requests.
-// MCP server clients may intentionally omit Origin; forward their headers unchanged.
-const proxy: RequestHandler = ({ request }) =>
-	proxyMcpRequest(request, { apiBaseUrl: API_BASE, fetch: globalThis.fetch });
+// MCP server clients may intentionally omit Origin; preserve that choice while rebuilding peer identity.
+const proxy: RequestHandler = ({ request, getClientAddress }) =>
+	proxyMcpRequest(request, {
+		getClientAddress,
+		apiBaseUrl: API_BASE,
+		fetch: globalThis.fetch,
+	});
 export const GET = proxy;
 export const HEAD = proxy;
 export const POST = proxy;

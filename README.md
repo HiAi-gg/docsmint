@@ -63,7 +63,7 @@ management belongs to the signed-in browser session.
 
 **Self-hosted alternative:** run [DocsMint with Docker](#quickstart), create an API
 key in its browser UI, and configure `HIAI_DOCS_URL` and `HIAI_DOCS_API_KEY` for
-`npx --yes --package @hiai-gg/docsmint@2.2.12 docsmint-mcp`. Install Bun 1.4.4 or
+`npx --yes --package @hiai-gg/docsmint@2.2.13 docsmint-mcp`. Install Bun 1.4.4 or
 later to execute the published binary. The npm package is a stdio bridge to
 your own API; it does not install the DocsMint application or Cloud OAuth server.
 See the [MCP guide](https://github.com/HiAi-gg/docsmint/blob/main/packages/mcp-server/README.md)
@@ -90,7 +90,7 @@ is a separate listing.
 
 REST and HTTP MCP responses include a server-issued request ID in the
 X-Request-ID header. Include that ID when reporting a failed request.
-See the [2.2.12 release notes](docs/release/v2.2.12-notes.md).
+See the [2.2.13 release notes](docs/release/v2.2.13-notes.md).
 
 ## Document version patch 2.1.4
 
@@ -175,11 +175,11 @@ On its first run, the script creates an ignored root `.env`, generates the
 database, authentication, and storage secrets, builds the PostgreSQL image,
 applies migrations, and starts the complete application.
 
-For a reproducible installation, clone the [OSS release tag](https://github.com/HiAi-gg/docsmint/releases/tag/v2.2.12)
+For a reproducible installation, clone the [OSS release tag](https://github.com/HiAi-gg/docsmint/releases/tag/v2.2.13)
 before running the quickstart:
 
 ```bash
-git clone --branch v2.2.12 --single-branch https://github.com/HiAi-gg/docsmint.git
+git clone --branch v2.2.13 --single-branch https://github.com/HiAi-gg/docsmint.git
 cd docsmint
 bash scripts/quickstart.sh
 ```
@@ -292,7 +292,7 @@ Run the published stdio bridge against your own DocsMint API:
   "mcpServers": {
     "docsmint": {
       "command": "npx",
-      "args": ["--yes", "--package", "@hiai-gg/docsmint@2.2.12", "docsmint-mcp"],
+      "args": ["--yes", "--package", "@hiai-gg/docsmint@2.2.13", "docsmint-mcp"],
       "env": {
         "HIAI_DOCS_URL": "http://localhost:50700",
         "HIAI_DOCS_API_KEY": "your-global-or-category-key"

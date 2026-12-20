@@ -120,3 +120,22 @@ describe("provider limiter", () => {
 		).resolves.toEqual(["ok", "ok", "ok", "ok"]);
 	});
 });
+
+test("configured remote embedding RPM spaces queued operations", async () => {
+	let time = 100;
+	const limiter = createProviderLimiter({
+		now: () => time,
+		sleep: async (delay) => {
+			time += delay;
+		},
+	});
+	const profile = {
+		mode: "remote" as const,
+		name: "synthetic",
+		requestsPerMinute: 2,
+	};
+	const run = () => limiter(profile, "embed", async () => time);
+	expect(await run()).toBe(100);
+	expect(await run()).toBe(100);
+	expect(await run()).toBe(60100);
+});

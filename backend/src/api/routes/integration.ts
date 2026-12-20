@@ -5,6 +5,7 @@ import {
 } from "@hiai-docs/sdk/mcp";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { Elysia } from "elysia";
+import { inheritClientIp } from "../../lib/client-ip";
 import { publicIntegrationCollections } from "./integration-collections";
 
 export interface IntegrationIdentity {
@@ -38,7 +39,9 @@ export async function createIntegrationMcpServer(
 		apiKey: authorization.slice(7),
 		retries: 1,
 		fetch: (async (input: string | URL | Request, init?: RequestInit) =>
-			apiFetch(new Request(input, init))) as unknown as typeof fetch,
+			apiFetch(
+				inheritClientIp(request, new Request(input, init)),
+			)) as unknown as typeof fetch,
 	});
 	return createDocsmintMcpServer({
 		docsClient: client,
@@ -140,14 +143,17 @@ export function createIntegrationRoutes(options: IntegrationRouteOptions) {
 		forwarded.delete("x-docsmint-workspace-context");
 		return finish(
 			await options.apiFetch(
-				new Request(url, {
-					method: request.method,
-					headers: forwarded,
-					body:
-						request.method === "GET" || request.method === "HEAD"
-							? undefined
-							: await request.arrayBuffer(),
-				}),
+				inheritClientIp(
+					request,
+					new Request(url, {
+						method: request.method,
+						headers: forwarded,
+						body:
+							request.method === "GET" || request.method === "HEAD"
+								? undefined
+								: await request.arrayBuffer(),
+					}),
+				),
 			),
 		);
 	}

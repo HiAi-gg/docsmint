@@ -277,3 +277,12 @@ setting at a time while observing provider latency, error rate, and memory use.
 For API routes and credentials, use [API](API.md). For service and pipeline
 design, use [Architecture](ARCHITECTURE.md). For public release verification,
 use [Releasing](RELEASING.md).
+
+
+## Remote access from 2.2.13
+
+Compose binds the web port to loopback by default. Local quickstart URLs are unchanged. For remote access, use the Caddy profile or a dedicated reverse proxy. Keep the API private. If your proxy runs on a separate host, set WEB_BIND_ADDRESS to the internal interface address and restrict the port to that proxy.
+
+Compose sets DOCSMINT_TRUSTED_PROXIES for its own services. For standalone installations, leave this option empty on a direct connection or specify the exact IP addresses of your dedicated proxies, separated by commas. Leave adapter-node ADDRESS_HEADER unset. Check both direct access and proxy routing after an upgrade.
+
+For remote AI providers, set a spending limit with the provider. Configure PROVIDER_REQUESTS_PER_MINUTE for background jobs per operation and worker. Zero disables this optional throughput cap.

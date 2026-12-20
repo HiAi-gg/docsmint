@@ -6,6 +6,7 @@ import {
 	isAccountPurgeFencedError,
 } from "../../lib/account-purge-fence";
 import { auth } from "../../lib/auth";
+import { verifiedClientIp } from "../../lib/client-ip";
 
 // Rate limiting for auth endpoints (5 attempts per minute per IP)
 const authRateLimit = new Map<string, { count: number; resetAt: number }>();
@@ -37,20 +38,30 @@ function checkAuthRateLimit(ip: string): boolean {
 export const authRoutes = new Elysia({ prefix: "/api/auth" }).all(
 	"/*",
 	async ({ request, set }) => {
-		// Rate limit sign-in/sign-up attempts
+		// Use separate limits for authentication and recovery
 		const url = new URL(request.url);
+		const action =
+			url.pathname
+				.slice("/api/auth/".length)
+				.split("/")
+				.find(Boolean)
+				?.toLowerCase() ?? "";
+		const recovery = [
+			"request-password-reset",
+			"forgot-password",
+			"forget-password",
+			"reset-password",
+			"send-verification-email",
+		].includes(action);
 		if (
-			url.pathname.includes("/sign-in") ||
-			url.pathname.includes("/sign-up") ||
-			url.pathname.includes("/login")
+			recovery ||
+			["login", "sign-in", "sign-up", "verify-password"].includes(action)
 		) {
-			const ip =
-				request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-				request.headers.get("x-real-ip") ??
-				"unknown";
+			const ip = (recovery ? "recovery:" : "auth:") + verifiedClientIp(request);
 			if (!checkAuthRateLimit(ip)) {
 				set.status = 429;
-				return { error: "Too many login attempts. Try again later." };
+				set.headers["Retry-After"] = "60";
+				return { error: "Too many attempts. Try again later." };
 			}
 		}
 

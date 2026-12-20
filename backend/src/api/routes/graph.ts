@@ -1,3 +1,4 @@
+import { verifiedClientIp } from "../../lib/client-ip";
 /**
  * GraphRAG-aware API routes for external agents (hiai-bob, hiai-amigo, etc.).
  *
@@ -279,10 +280,7 @@ async function applyRateLimit(
 ): Promise<
 	{ ok: true } | { ok: false; response: { error: string; retryAfter?: number } }
 > {
-	const ip =
-		request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-		request.headers.get("x-real-ip") ??
-		"unknown";
+	const ip = verifiedClientIp(request);
 	const rl = await searchRateLimiter(ip, request);
 	if (!rl.allowed) {
 		set.status = 429;

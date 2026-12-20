@@ -6,6 +6,7 @@ import {
 	accountPurgeFencedResponse,
 	isAccountPurgeFencedError,
 } from "../../lib/account-purge-fence";
+import { verifiedClientIp } from "../../lib/client-ip";
 import {
 	canAccessContent,
 	effectiveDocumentCategoryCondition,
@@ -214,11 +215,7 @@ function summarize(hunks: DiffHunk[]): {
 }
 
 function getClientIp(request: Request): string {
-	return (
-		request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-		request.headers.get("x-real-ip") ??
-		"unknown"
-	);
+	return verifiedClientIp(request);
 }
 
 const listQuerySchema = z.object({

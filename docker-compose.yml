@@ -156,6 +156,7 @@ services:
       EMBEDDING_FALLBACK_2_BASE_URL: ${EMBEDDING_FALLBACK_2_BASE_URL:-https://openrouter.ai/api/v1}
       EMBEDDING_FALLBACK_2_API_KEY: ${EMBEDDING_FALLBACK_2_API_KEY:-}
       EMBEDDING_FALLBACK_2_MODEL: ${EMBEDDING_FALLBACK_2_MODEL:-openai/text-embedding-3-small}
+      DOCSMINT_TRUSTED_PROXIES: "@web,@caddy"
       API_PORT: 50700
       HIAI_DOCS_API_KEY: ${HIAI_DOCS_API_KEY}
       API_KEY_ENCRYPTION_SECRET: ${API_KEY_ENCRYPTION_SECRET:?API_KEY_ENCRYPTION_SECRET must be set}
@@ -269,12 +270,12 @@ services:
       dockerfile: frontend/Dockerfile
       args:
         PUBLIC_APP_ID: ${PUBLIC_APP_ID:-docsmint}
-        PUBLIC_DEPLOYMENT_ID: ${PUBLIC_DEPLOYMENT_ID:-docsmint-oss-2.2.12}
+        PUBLIC_DEPLOYMENT_ID: ${PUBLIC_DEPLOYMENT_ID:-docsmint-oss-2.2.13}
     restart: unless-stopped
     ports:
       # WEB_PORT selects only the published host port. The container contract
       # is always 50701.
-      - "${WEB_PORT:-50701}:50701"
+      - "${WEB_BIND_ADDRESS:-127.0.0.1}:${WEB_PORT:-50701}:50701"
     depends_on:
       api:
         condition: service_healthy

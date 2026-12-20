@@ -3,6 +3,7 @@ import { and, count, eq, isNull, sql } from "drizzle-orm";
 import { Elysia } from "elysia";
 import { z } from "zod";
 import { translateAccountPurgeFencedError } from "../../lib/account-purge-fence";
+import { verifiedClientIp } from "../../lib/client-ip";
 import {
 	canAccessContent,
 	canManageWorkspaceTags,
@@ -123,10 +124,7 @@ export const tagRoutes = new Elysia({ prefix: "/api" })
 		}
 	})
 	.post("/tags", async ({ request, set }) => {
-		const ip =
-			request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-			request.headers.get("x-real-ip") ??
-			"unknown";
+		const ip = verifiedClientIp(request);
 		const rl = await writeRateLimiter(ip, request);
 		if (!rl.allowed) {
 			set.status = 429;
@@ -188,10 +186,7 @@ export const tagRoutes = new Elysia({ prefix: "/api" })
 		}
 	})
 	.patch("/tags/:id", async ({ params, request, set }) => {
-		const ip =
-			request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-			request.headers.get("x-real-ip") ??
-			"unknown";
+		const ip = verifiedClientIp(request);
 		const rl = await writeRateLimiter(ip, request);
 		if (!rl.allowed) {
 			set.status = 429;
@@ -259,10 +254,7 @@ export const tagRoutes = new Elysia({ prefix: "/api" })
 		}
 	})
 	.delete("/tags/:id", async ({ params, set, request }) => {
-		const ip =
-			request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-			request.headers.get("x-real-ip") ??
-			"unknown";
+		const ip = verifiedClientIp(request);
 		const rl = await writeRateLimiter(ip, request);
 		if (!rl.allowed) {
 			set.status = 429;
@@ -309,10 +301,7 @@ export const tagRoutes = new Elysia({ prefix: "/api" })
 		}
 	})
 	.post("/documents/:id/tags", async ({ params, request, set }) => {
-		const ip =
-			request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-			request.headers.get("x-real-ip") ??
-			"unknown";
+		const ip = verifiedClientIp(request);
 		const rl = await writeRateLimiter(ip, request);
 		if (!rl.allowed) {
 			set.status = 429;
@@ -401,10 +390,7 @@ export const tagRoutes = new Elysia({ prefix: "/api" })
 		}
 	})
 	.delete("/documents/:id/tags/:tagId", async ({ params, set, request }) => {
-		const ip =
-			request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-			request.headers.get("x-real-ip") ??
-			"unknown";
+		const ip = verifiedClientIp(request);
 		const rl = await writeRateLimiter(ip, request);
 		if (!rl.allowed) {
 			set.status = 429;

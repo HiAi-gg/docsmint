@@ -4,14 +4,6 @@ import {
 	type RateLimitConfig,
 } from "../../lib/rate-limit-factory";
 
-function _getClientIp(request: Request): string {
-	return (
-		request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-		request.headers.get("x-real-ip") ??
-		"unknown"
-	);
-}
-
 export function isInternalRequest(
 	request?: Request,
 	expected = config.HIAI_DOCS_API_KEY,

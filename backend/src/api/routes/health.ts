@@ -1,4 +1,5 @@
 import { Elysia } from "elysia";
+import { verifiedClientIp } from "../../lib/client-ip";
 import type { RateLimitResult } from "../../lib/rate-limit-factory";
 import { evaluatePipelineHealth } from "../../queue/health";
 
@@ -12,10 +13,7 @@ export interface HealthRouteDependencies {
 
 export function createHealthRoutes(dependencies: HealthRouteDependencies) {
 	return new Elysia().get("/api/health", async ({ request, set }) => {
-		const ip =
-			request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-			request.headers.get("x-real-ip") ??
-			"unknown";
+		const ip = verifiedClientIp(request);
 		const rateLimit = await dependencies.rateLimiter(ip, request);
 		set.headers = {
 			"X-RateLimit-Remaining": String(rateLimit.remaining),

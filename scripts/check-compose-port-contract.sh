@@ -28,10 +28,11 @@ function assert(condition, message) {
 assert(api.ports.some((port) => port.published === "50800" && port.target === 50700 && port.host_ip === "127.0.0.1"), "API test host mapping must be loopback-only 127.0.0.1:50800:50700");
 assert(postgres.ports.every((port) => port.host_ip === "127.0.0.1"), "PostgreSQL host mapping must be loopback-only");
 assert(redis.ports.every((port) => port.host_ip === "127.0.0.1"), "Redis host mapping must be loopback-only");
+assert(api.environment.DOCSMINT_TRUSTED_PROXIES === "@web,@caddy", "Only the Compose ingress should be trusted");
 assert(api.environment.API_PORT === "50700", "API process must listen on 50700");
 assert(api.healthcheck.test.join(" ").includes("127.0.0.1:50700/api/health"), "API healthcheck must use 50700");
 
-assert(web.ports.some((port) => port.published === "50801" && port.target === 50701), "Web test host mapping must be 50801:50701");
+assert(web.ports.some((port) => port.published === "50801" && port.target === 50701 && port.host_ip === "127.0.0.1"), "Web test host mapping must be 50801:50701");
 assert(web.environment.API_URL === "http://api:50700", "Web must reach api:50700");
 assert(web.environment.PORT === "50701", "Web process must listen on 50701");
 assert(web.healthcheck.test.join(" ").includes("127.0.0.1:50701"), "Web healthcheck must use 50701");
@@ -64,8 +65,9 @@ function assert(condition, message) {
 assert(api.ports.some((port) => port.published === "50800" && port.target === 50700 && port.host_ip === "127.0.0.1"), "Dev API test host mapping must be loopback-only 127.0.0.1:50800:50700");
 assert(postgres.ports.every((port) => port.host_ip === "127.0.0.1"), "Dev PostgreSQL host mapping must be loopback-only");
 assert(redis.ports.every((port) => port.host_ip === "127.0.0.1"), "Dev Redis host mapping must be loopback-only");
+assert(api.environment.DOCSMINT_TRUSTED_PROXIES === "@web", "Only the Compose ingress should be trusted");
 assert(api.environment.API_PORT === "50700", "Dev API process must listen on 50700");
-assert(web.ports.some((port) => port.published === "50801" && port.target === 50701), "Dev web test host mapping must be 50801:50701");
+assert(web.ports.some((port) => port.published === "50801" && port.target === 50701 && port.host_ip === "127.0.0.1"), "Dev web test host mapping must be 50801:50701");
 assert(web.environment.API_URL === "http://api:50700", "Dev web must reach api:50700");
 assert(web.environment.PORT === "50701", "Dev web process must listen on 50701");
 assert(storage.ports.some((port) => port.published === "50702" && port.target === 8333), "Dev storage S3 mapping must be 50702:8333");

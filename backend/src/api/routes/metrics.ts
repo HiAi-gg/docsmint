@@ -1,3 +1,4 @@
+import { verifiedClientIp } from "../../lib/client-ip";
 /**
  * Operator/admin metrics endpoint.
  *
@@ -37,10 +38,7 @@ async function applyRateLimit(
 	request: Request,
 	set: { status?: number; headers: Record<string, string> },
 ): Promise<null | { error: string; status?: number }> {
-	const ip =
-		request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-		request.headers.get("x-real-ip") ??
-		"unknown";
+	const ip = verifiedClientIp(request);
 	const rl = await searchRateLimiter(ip, request);
 	if (!rl.allowed) {
 		set.status = 429;

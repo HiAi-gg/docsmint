@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.2.13] - 2026-12-20
+
+- Update self-hosted security defaults and improve retry guidance.
+- Review the deployment guide before upgrading a remote installation.
+
 ## [2.2.12] - 2026-12-11
 
 - Fix clean npm installation of the MCP bridge.

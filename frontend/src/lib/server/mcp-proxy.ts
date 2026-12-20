@@ -1,13 +1,19 @@
+import { forwardPeer } from "./forward-peer";
 /** Public-web ingress for the self-hosted MCP endpoint. No session or operator authority is added. */
 export async function proxyMcpRequest(
 	request: Request,
-	options: { apiBaseUrl: string; fetch: typeof globalThis.fetch },
+	options: {
+		getClientAddress?: () => string;
+		apiBaseUrl: string;
+		fetch: typeof globalThis.fetch;
+	},
 ): Promise<Response> {
 	const incoming = new URL(request.url);
 	const target = new URL("mcp", `${options.apiBaseUrl.replace(/\/+$/, "")}/`);
 	target.search = incoming.search;
 	const headers = new Headers(request.headers);
 	stripHopByHop(headers);
+	forwardPeer(headers, options.getClientAddress);
 	for (const name of [
 		"host",
 		"content-length",
