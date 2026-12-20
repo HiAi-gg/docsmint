@@ -45,10 +45,13 @@ if find "$consumer/node_modules/@hiai-gg/docsmint" -path '*/packages/mcp-server/
   echo "Packed MCP consumer contains private raw TypeScript"
   exit 1
 fi
-if rg --quiet '@hiai-docs/' "$consumer/node_modules/@hiai-gg/docsmint/dist" \
-  --glob '*.js' --glob '*.d.ts'; then
+if grep -rF --include='*.js' --include='*.d.ts' '@hiai-docs/' \
+  "$consumer/node_modules/@hiai-gg/docsmint/dist" >/dev/null; then
   echo "Packed MCP consumer contains a private workspace import"
   exit 1
+else
+  status=$?
+  if [ "$status" -ne 1 ]; then exit "$status"; fi
 fi
 
 "$consumer/node_modules/.bin/hiai-docs" --help >/dev/null

@@ -15,7 +15,13 @@ export function address(input?: string | null): string | undefined {
 
 // Only operator-selected IP literals and explicit Compose service names.
 // A DNS error removes trust. Never resolve a name supplied in an HTTP request.
-export function proxyPeers(spec: string, resolve = lookup) {
+export function proxyPeers(
+	spec: string,
+	resolve: (
+		name: string,
+		options: { all: true },
+	) => Promise<ReadonlyArray<{ address: string }>> = lookup,
+) {
 	const fixed = new Set<string>();
 	const services = new Set<string>();
 	for (const token of spec
@@ -31,16 +37,25 @@ export function proxyPeers(spec: string, resolve = lookup) {
 	}
 	let expires = 0;
 	let cache: Promise<ReadonlySet<string>> | undefined;
-	return (): Promise<ReadonlySet<string>> => {
-		if (!services.size) return Promise.resolve(fixed);
+	return (hasForwardedAddress = true): Promise<ReadonlySet<string>> => {
+		if (!hasForwardedAddress || !services.size) return Promise.resolve(fixed);
 		if (!cache || expires <= Date.now()) {
 			expires = Date.now() + 10000;
 			cache = Promise.all(
 				[...services].map(async (name) => {
+					// Services may start after the API or be disabled. Never wait for the OS DNS timeout.
+					let timer: ReturnType<typeof setTimeout> | undefined;
 					try {
-						return await resolve(name, { all: true });
+						return await Promise.race([
+							resolve(name, { all: true }),
+							new Promise<never[]>((done) => {
+								timer = setTimeout(() => done([]), 150);
+							}),
+						]);
 					} catch {
 						return [];
+					} finally {
+						if (timer) clearTimeout(timer);
 					}
 				}),
 			).then((results) => {

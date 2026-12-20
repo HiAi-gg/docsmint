@@ -95,3 +95,18 @@ test("public health uses a bound identity even if forwarded headers are replaced
 	expect(observed).toBe("192.0.2.11");
 	expect(response.headers.get("retry-after")).toBe("9");
 });
+
+test("direct readiness avoids DNS and a missing proxy cannot stall ingress", async () => {
+	let calls = 0;
+	const peers = proxyPeers("@web,@caddy", async (name) => {
+		calls++;
+		if (name === "web") return [{ address: "192.0.2.3" }];
+		return new Promise<never>(() => {});
+	});
+	expect((await peers(false)).size).toBe(0);
+	expect(calls).toBe(0);
+	const resolved = await peers(true);
+	expect(resolved.has("192.0.2.3")).toBe(true);
+	expect(resolved.has("192.0.2.4")).toBe(false);
+	expect(await peers(true)).toBe(resolved);
+}, 2000);

@@ -207,7 +207,7 @@ const app = new Elysia()
 		bindClientIp(
 			request,
 			server?.requestIP(request)?.address,
-			await trustedPeers(),
+			await trustedPeers(request.headers.has("x-forwarded-for")),
 		);
 	})
 	.use(bodySizeLimit)
