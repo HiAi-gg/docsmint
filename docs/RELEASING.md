@@ -183,7 +183,7 @@ version in the Glama admin form:
 
 ```json
 [
-  "npm install -g bun@1.4.4",
+  "npm install -g --allow-scripts=bun bun@1.4.5",
   "bun add --global @hiai-gg/docsmint@$(node -p \"require('./package.public.json').version\")"
 ]
 ```
