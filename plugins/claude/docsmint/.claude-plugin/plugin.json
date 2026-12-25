@@ -1,10 +1,15 @@
 {
   "name": "docsmint",
+  "displayName": "DocsMint",
   "version": "1.0.0",
   "description": "Search, read, and manage authorized DocsMint Cloud documents from Claude.",
   "author": { "name": "DocsMint", "url": "https://docsmint.com/" },
   "homepage": "https://docsmint.com/mcp/connect",
   "repository": "https://github.com/HiAi-gg/docsmint",
+  "documentationUrl": "https://docsmint.com/mcp/connect",
+  "supportUrl": "https://docsmint.com/contact",
+  "privacyPolicyUrl": "https://docsmint.com/privacy",
+  "termsOfServiceUrl": "https://docsmint.com/terms",
   "license": "Apache-2.0",
   "keywords": ["mcp", "knowledge-base", "documents", "search"]
 }

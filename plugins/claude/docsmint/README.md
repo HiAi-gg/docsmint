@@ -4,7 +4,13 @@ Bring your DocsMint Cloud workspace into Claude. Find project briefs and decisio
 
 ## Connect
 
-Use your DocsMint Cloud account and authorize Claude through DocsMint. Choose the workspace or categories you want to share. Start with read access for search and summarization, then grant edit or write access for workflows that need it. Tool availability follows your role, grant, and plan. The same hosted server can also be added in Claude as a custom connector at `https://docsmint.com/mcp`.
+Install the plugin in Claude Code directly from the DocsMint marketplace:
+
+```bash
+/plugin install docsmint --marketplace HiAi-gg/docsmint
+```
+
+Use your DocsMint Cloud account and authorize Claude through DocsMint. Choose the workspace or categories you want to share. Start with read access for search and summarization, then grant edit or write access for workflows that need it. Tool availability follows your role, grant, and plan. The same hosted server can also be installed from the Claude directory or added as a custom connector at `https://docsmint.com/mcp`.
 
 ## Try it
 

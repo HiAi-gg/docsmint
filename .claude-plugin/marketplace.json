@@ -1,0 +1,26 @@
+{
+  "name": "docsmint",
+  "owner": {
+    "name": "DocsMint",
+    "email": "hi@docsmint.com"
+  },
+  "metadata": {
+    "description": "Official DocsMint plugins for Claude Code and Claude."
+  },
+  "plugins": [
+    {
+      "name": "docsmint",
+      "source": "./plugins/claude/docsmint",
+      "description": "Search, read, and manage authorized DocsMint Cloud documents from Claude.",
+      "version": "1.0.0",
+      "author": {
+        "name": "DocsMint",
+        "url": "https://docsmint.com/"
+      },
+      "homepage": "https://docsmint.com/mcp/connect",
+      "repository": "https://github.com/HiAi-gg/docsmint",
+      "license": "Apache-2.0",
+      "keywords": ["mcp", "knowledge-base", "documents", "search"]
+    }
+  ]
+}
