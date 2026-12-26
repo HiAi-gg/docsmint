@@ -430,7 +430,7 @@ The Docker deployment runs:
 
 - **Web** — document editor, folders, categories, sharing, settings, and search;
 - **API** — documents, attachments, versions, keys, search, and administration;
-- **PostgreSQL 18** — relational data, pgvector/pgvectorscale vectors, and the
+- **[PostgreSQL 18.7](postgres/UPGRADE.md)** — relational data, pgvector/pgvectorscale vectors, and the
   Apache AGE graph in one database;
 - **Redis 8** — BullMQ queues, caching, retries, and job recovery;
 - **SeaweedFS** — S3-compatible attachment storage.
