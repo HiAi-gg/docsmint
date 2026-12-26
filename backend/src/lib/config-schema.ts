@@ -390,6 +390,15 @@ export const envSchema = z
 		SEARCH_TRANSLATED_CATEGORY_MATCH: z
 			.enum(["lexical", "hybrid"])
 			.default("lexical"),
+		SEARCH_CATALOG_INDEX_SCOPE: z
+			.string()
+			.default("")
+			.refine(
+				(value) =>
+					!value ||
+					(value.split(":").length === 3 &&
+						value.split(":").every((id) => z.uuid().safeParse(id).success)),
+			),
 		SEARCH_TRANSLATED_LEXICAL_CATEGORY_IDS: z
 			.string()
 			.default("")

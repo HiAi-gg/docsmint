@@ -38,6 +38,7 @@ import {
 	recoverStalledPipeline,
 } from "./queue/recovery";
 import { startRegisteredPipelineWorkers } from "./queue/start";
+import { refreshCatalog } from "./search/catalog-index";
 
 // The API-key principal owns records created by agentic/CLI clients. Provision
 // it before accepting writes so a clean quickstart cannot fail owner FKs.
@@ -165,7 +166,7 @@ const swaggerConfig = {
 		},
 		info: {
 			title: "DocsMint API",
-			version: "2.2.13",
+			version: "2.2.14",
 			description:
 				"Self-hosted AI-native knowledge workspace and installable PWA with hybrid search, GraphRAG, REST, SDK, CLI, and MCP access for people and AI agents.",
 			contact: { name: "HiAi-gg", url: "https://github.com/HiAi-gg/docsmint" },
@@ -312,9 +313,27 @@ app.listen({
 });
 logger.info({ port: config.API_PORT }, "DocsMint API started");
 
+let catalogTimer: ReturnType<typeof setTimeout> | undefined;
+async function rebuildCatalog() {
+	const start = Date.now();
+	let delay = 15 * 60_000;
+	try {
+		const count = await refreshCatalog(config.SEARCH_CATALOG_INDEX_SCOPE);
+		logger.info(
+			{ count, elapsedMs: Date.now() - start },
+			"Search catalog ready",
+		);
+	} catch {
+		logger.warn("Search catalog refresh failed");
+		delay = 60_000;
+	}
+	catalogTimer = setTimeout(rebuildCatalog, delay);
+}
+if (config.SEARCH_CATALOG_INDEX_SCOPE) void rebuildCatalog();
 // Graceful shutdown
 export const stopDocsMintApi = async () => {
 	logger.info("Shutting down...");
+	clearTimeout(catalogTimer);
 	attachmentUploadCleanup.stop();
 	reembedCronRuntime.close();
 	await pipelineRuntime.close();

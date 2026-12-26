@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.2.14] - 2026-12-26
+
+- Bound category scope probes and revalidate ranked results.
+- Support an opt-in in-memory index for scoped, multilingual catalog search.
+
 ## [2.2.13] - 2026-12-20
 
 - Update self-hosted security defaults and improve retry guidance.

@@ -27,6 +27,10 @@ import { publicSearchDiagnostics } from "../../lib/search-presentation";
 import { resolveShareDocumentScope } from "../../lib/share-access";
 import { withTenant } from "../../lib/with-tenant";
 import {
+	getCatalogIndex,
+	matchesCatalogReader,
+} from "../../search/catalog-index";
+import {
 	_buildGraphVisibilityScope,
 	type GraphVisibilityScope,
 } from "../../search/graph-retriever";
@@ -243,17 +247,24 @@ export function createSearchRoutes(
 			} else {
 				if (access.restricted) {
 					const bounded = isWorkspaceCategory(access);
-					const ids = await loadScopedDocumentIds(
-						access,
-						bounded ? INLINE_CATEGORY_LIMIT + 1 : undefined,
-					);
 					if (
 						bounded &&
-						access.categoryId &&
-						ids.length > INLINE_CATEGORY_LIMIT
+						matchesCatalogReader(ctx, config.SEARCH_CATALOG_INDEX_SCOPE)
 					) {
-						workspaceCategory = access.categoryId;
-					} else scopedDocumentIds = ids;
+						workspaceCategory = access.categoryId ?? undefined;
+					} else {
+						const ids = await loadScopedDocumentIds(
+							access,
+							bounded ? INLINE_CATEGORY_LIMIT + 1 : undefined,
+						);
+						if (
+							bounded &&
+							access.categoryId &&
+							ids.length > INLINE_CATEGORY_LIMIT
+						) {
+							workspaceCategory = access.categoryId;
+						} else scopedDocumentIds = ids;
+					}
 				}
 				graphVisibilityScope =
 					workspaceCategory && ctx.workspaceId
@@ -342,7 +353,30 @@ export function createSearchRoutes(
 					set.status = 403;
 					return { error: "Forbidden" };
 				}
+				const catalog =
+					workspaceCategory &&
+					queryExpansion === "cross_language" &&
+					matchesCatalogReader(ctx, config.SEARCH_CATALOG_INDEX_SCOPE) &&
+					!folder &&
+					!folderId &&
+					!tagIds?.length &&
+					!tags &&
+					!dateFrom &&
+					!dateTo &&
+					(!sort || sort === "relevance") &&
+					!/(?:^|\s)(?:-|OR\s)|"/u.test(q);
+				if (catalog && !getCatalogIndex()) {
+					set.status = 503;
+					set.headers["Retry-After"] = "10";
+					return { error: "Search catalog is initializing" };
+				}
 				const domain = await search(searchCtx, {
+					...(catalog
+						? {
+								catalogLookup: (term: string, size: number) =>
+									getCatalogIndex()?.lookup(term, size) ?? [],
+							}
+						: {}),
 					query: q,
 					...(queryExpansion === "cross_language"
 						? { crossLanguageExpansion: true }
