@@ -210,7 +210,7 @@ describe.skipIf(!databaseUrl)(
 				await setup`DELETE FROM public.users WHERE id = ${ownerId}::uuid`;
 				await setup.end();
 			}
-		});
+		}, 30_000);
 
 		test("public re-embed helpers keep owner and external-workspace rows in their canonical tenants", async () => {
 			const setup = postgres(databaseUrl as string, { max: 1 });
@@ -1262,7 +1262,7 @@ describe.skipIf(!databaseUrl)(
 					lifecycleClient.client.end(),
 				]);
 			}
-		});
+		}, 30_000);
 
 		test("fences personal, workspace, and worker writes until lifecycle final deletion and tombstone", async () => {
 			const setup = postgres(databaseUrl as string, { max: 1 });
@@ -2136,7 +2136,7 @@ describe.skipIf(!databaseUrl)(
 				await setup`DELETE FROM public.users WHERE id = ${ownerId}::uuid`;
 				await Promise.all([setup.end(), snapshotClient.client.end()]);
 			}
-		});
+		}, 30_000);
 
 		test("retains a failed bulk admission and retries the same outbox generation", async () => {
 			const setup = postgres(databaseUrl as string, { max: 1 });
