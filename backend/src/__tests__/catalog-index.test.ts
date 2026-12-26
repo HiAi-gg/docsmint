@@ -14,6 +14,7 @@ const reader: TenantContext = {
 };
 test("catalog requires the exact verified principal and scope", () => {
 	expect(matchesCatalogReader(reader, "u:w:c")).toBe(true);
+	expect(matchesCatalogReader(reader, undefined)).toBe(false);
 	for (const scope of ["", "other:w:c", "u:wrong:c", "u:w:other"])
 		expect(matchesCatalogReader(reader, scope)).toBe(false);
 	expect(

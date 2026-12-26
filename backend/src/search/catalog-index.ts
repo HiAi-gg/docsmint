@@ -112,11 +112,11 @@ export async function buildCatalogIndex(
 	}
 }
 
-export function matchesCatalogReader(ctx: TenantContext, scope: string) {
+export function matchesCatalogReader(ctx: TenantContext, scope?: string) {
+	if (!scope) return false;
 	const [reader, workspace, category] = scope.split(":");
 	return Boolean(
-		scope &&
-			ctx.role === "user" &&
+		ctx.role === "user" &&
 			ctx.source === "external" &&
 			ctx.actorRole === "viewer" &&
 			ctx.userId === reader &&
