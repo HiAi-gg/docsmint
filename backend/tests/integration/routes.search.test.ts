@@ -159,6 +159,97 @@ describe("GET /api/search — cross-language expansion", () => {
 			crossLanguageExpansion: true,
 		});
 	});
+	it("keeps oversized workspace categories scoped without passing every UUID to SQL", async () => {
+		const { Elysia } = await import("elysia");
+		const { createSearchRoutes } = await import("../../src/api/routes/search");
+		const { contentAccessForExternalContext } = await import(
+			"../../src/lib/content-access"
+		);
+		const categoryId = "00000000-0000-4000-8000-000000000002";
+		const access = contentAccessForExternalContext({
+			userId: "00000000-0000-4000-8000-000000000001",
+			role: "user",
+			source: "external",
+			workspaceId: "00000000-0000-4000-8000-000000000003",
+			actorRole: "viewer",
+			resourceScope: { kind: "category", categoryId, permissions: ["read"] },
+		});
+
+		const probes: unknown[] = [];
+		let searches = 0;
+		const routes = new Elysia().use(
+			createSearchRoutes(
+				async (_, input) => {
+					searches++;
+					expect(input.documentIds).toBeUndefined();
+					expect(input.authorizedCategoryId).toBe(categoryId);
+					expect(input.filters?.categoryId).toBe(categoryId);
+					expect(input.visibilityScope).toEqual({
+						kind: "workspace",
+						workspaceId: access.ctx.workspaceId,
+					});
+					return {
+						items: [],
+						visibleDocumentIds: ["outside", "last-authorized"],
+						total: 2,
+						page: 1,
+						limit: 20,
+						queryPlan: {
+							original: "test",
+							normalized: "test",
+							detectedLanguage: "en",
+							translations: [],
+							synonyms: [],
+							concepts: [],
+							namedEntities: [],
+						},
+						diagnostics: {
+							fastChannels: [],
+							channelErrors: {},
+							expansionAttempted: false,
+							graphAttempted: false,
+							graphFailed: false,
+							graphContribution: false,
+							confidenceReasons: [],
+							rerankAttempted: false,
+							rerankUsed: false,
+							rerankFallback: false,
+						},
+					};
+				},
+				async (_, __, ___, ____, allowed, _____, visible, scope) => {
+					expect(allowed).toEqual(["last-authorized"]);
+					expect(visible).toEqual(allowed);
+					expect(scope).toBe(categoryId);
+					return [];
+				},
+				async () => access,
+				async (_, limit, candidates) => {
+					probes.push([limit, candidates]);
+					return candidates
+						? ["last-authorized"]
+						: Array.from({ length: 5001 }, (_, i) => String(i));
+				},
+			),
+		);
+		const ok = await request(routes, "/api/search?q=test", {
+			method: "GET",
+			headers: ownerHeaders(),
+		});
+		expect(ok.status).toBe(200);
+		expect(ok.body).toMatchObject({ total: 1 });
+		expect(probes).toEqual([
+			[5001, undefined],
+			[undefined, ["outside", "last-authorized"]],
+		]);
+		const wrong = await request(
+			routes,
+			"/api/search?q=test&category=00000000-0000-4000-8000-000000000099",
+			{ method: "GET", headers: ownerHeaders() },
+		);
+		expect(wrong.status).toBe(403);
+		expect(searches).toBe(1);
+	});
 });
 
 describe("GET /api/search — query text", () => {

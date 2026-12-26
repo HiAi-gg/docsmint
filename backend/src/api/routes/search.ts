@@ -166,6 +166,21 @@ export function rankChunkRows(rows: Array<Record<string, unknown>>) {
 	}
 	return byDoc;
 }
+// Keep indexed generation lookups for small categories. The extra row is
+// an overflow marker, never a partial allow-list for retrieval.
+const INLINE_CATEGORY_LIMIT = 5000;
+function isWorkspaceCategory(access: ContentAccess) {
+	const { ctx } = access;
+	return (
+		access.restricted &&
+		!!access.categoryId &&
+		ctx.source === "external" &&
+		!!ctx.workspaceId &&
+		ctx.resourceScope?.kind === "category" &&
+		ctx.resourceScope.categoryId === access.categoryId
+	);
+}
+
 export function createSearchRoutes(
 	search: typeof searchDocuments = searchDocuments,
 	hydrate: typeof hydrateResults = hydrateResults,
@@ -189,6 +204,7 @@ export function createSearchRoutes(
 			let searchCtx = ctx;
 			let shareDocumentIds: string[] | undefined;
 			let scopedDocumentIds: string[] | undefined;
+			let workspaceCategory: string | undefined;
 			let graphVisibilityScope: GraphVisibilityScope | undefined;
 			if (!access.principal) {
 				const shareToken = request.headers.get("x-share-token")?.trim();
@@ -226,15 +242,29 @@ export function createSearchRoutes(
 				return { error: "Forbidden" };
 			} else {
 				if (access.restricted) {
-					scopedDocumentIds = await loadScopedDocumentIds(access);
+					const bounded = isWorkspaceCategory(access);
+					const ids = await loadScopedDocumentIds(
+						access,
+						bounded ? INLINE_CATEGORY_LIMIT + 1 : undefined,
+					);
+					if (
+						bounded &&
+						access.categoryId &&
+						ids.length > INLINE_CATEGORY_LIMIT
+					) {
+						workspaceCategory = access.categoryId;
+					} else scopedDocumentIds = ids;
 				}
-				graphVisibilityScope = access.restricted
-					? {
-							kind: "share",
-							ownerId: access.userId,
-							allowedDocumentIds: scopedDocumentIds ?? [],
-						}
-					: _buildGraphVisibilityScope(ctx);
+				graphVisibilityScope =
+					workspaceCategory && ctx.workspaceId
+						? { kind: "workspace", workspaceId: ctx.workspaceId }
+						: access.restricted
+							? {
+									kind: "share",
+									ownerId: access.userId,
+									allowedDocumentIds: scopedDocumentIds ?? [],
+								}
+							: _buildGraphVisibilityScope(ctx);
 			}
 			const parsed = searchQuerySchema.safeParse(query);
 			if (!parsed.success) {
@@ -303,6 +333,15 @@ export function createSearchRoutes(
 				// The domain owns retrieval, confidence, GraphRAG, and RRF ranking. The
 				// route only hydrates authorized display fields and applies presentation
 				// filters so the public HTTP contract remains backwards compatible.
+				if (
+					workspaceCategory &&
+					(categoryId ?? category) &&
+					(categoryId ?? category)?.toLowerCase() !==
+						workspaceCategory.toLowerCase()
+				) {
+					set.status = 403;
+					return { error: "Forbidden" };
+				}
 				const domain = await search(searchCtx, {
 					query: q,
 					...(queryExpansion === "cross_language"
@@ -319,7 +358,7 @@ export function createSearchRoutes(
 							?.split(",")
 							.map((tag) => tag.trim())
 							.filter(Boolean),
-						categoryId: categoryId ?? category,
+						categoryId: workspaceCategory ?? categoryId ?? category,
 						dateFrom,
 						dateTo,
 						sort,
@@ -330,6 +369,16 @@ export function createSearchRoutes(
 						: undefined,
 					visibilityScope: graphVisibilityScope,
 				});
+				// Every retriever already checks tenant and effective category in SQL.
+				// Revalidate the bounded result set before returning counts or content.
+				if (workspaceCategory) {
+					const candidates =
+						domain.visibleDocumentIds ??
+						domain.items.map((item) => item.documentId);
+					scopedDocumentIds = candidates.length
+						? await loadScopedDocumentIds(access, undefined, candidates)
+						: [];
+				}
 				const authorizedDomain = scopedDocumentIds
 					? restrictSearchResponse(domain, scopedDocumentIds)
 					: domain;
@@ -341,6 +390,7 @@ export function createSearchRoutes(
 					shareDocumentIds ?? scopedDocumentIds,
 					authorizedDomain.queryEmbedding,
 					authorizedDomain.visibleDocumentIds,
+					workspaceCategory,
 				);
 				// `visibleTotal` is calculated over the complete filtered candidate set,
 				// never from the current page. The hydrator may attach a refreshed count
@@ -438,9 +488,13 @@ export function createSearchRoutes(
 			try {
 				const q = parsed.data.q ?? "";
 				if (!q.trim()) return [];
-				const scopedIds = access.restricted
-					? await loadScopedDocumentIds(access)
-					: undefined;
+				const directCategory = isWorkspaceCategory(access)
+					? access.categoryId
+					: null;
+				const scopedIds =
+					access.restricted && !directCategory
+						? await loadScopedDocumentIds(access)
+						: undefined;
 				if (scopedIds?.length === 0) return [];
 				const results = await withTenant(ctx, async (tx) => {
 					return tx.execute(sql`
@@ -456,6 +510,7 @@ export function createSearchRoutes(
 									)})`
 								: sql``
 						}
+						${directCategory ? sql`AND ${effectiveDocumentCategorySetCondition(sql`documents.category_id`, sql`documents.folder_id`, ctx, directCategory)}` : sql``}
 						AND title % ${q}
 					ORDER BY score DESC LIMIT 5
 				`);
@@ -492,15 +547,17 @@ export function restrictSearchResponse<
 	};
 }
 
-/** Resolve the complete allow-list before retrieval so hidden candidates never rank. */
+/** Limit the initial scope probe and recheck only ranked IDs on overflow. */
 async function loadCategoryDocumentIds(
 	access: ContentAccess,
+	limit?: number,
+	candidates?: string[],
 ): Promise<string[]> {
 	if (!access.restricted || !access.categoryId) return [];
 	const categoryId = access.categoryId;
 	const { documents } = await import("@hiai-docs/db/schema");
-	const rows = await withTenant(access.ctx, (tx) =>
-		tx
+	const rows = await withTenant(access.ctx, (tx) => {
+		const query = tx
 			.select({ id: documents.id })
 			.from(documents)
 			.where(
@@ -511,6 +568,7 @@ async function loadCategoryDocumentIds(
 						access.ctx,
 					),
 					isNull(documents.deletedAt),
+					candidates ? inArray(documents.id, candidates) : undefined,
 					effectiveDocumentCategorySetCondition(
 						documents.categoryId,
 						documents.folderId,
@@ -518,8 +576,9 @@ async function loadCategoryDocumentIds(
 						categoryId,
 					),
 				),
-			),
-	);
+			);
+		return limit ? query.limit(limit) : query;
+	});
 	return rows.map((row) => row.id);
 }
 
@@ -537,6 +596,7 @@ async function hydrateResults(
 	allowedDocumentIds?: string[],
 	queryEmbedding?: EmbeddingResult,
 	candidateIds?: string[],
+	workspaceCategory?: string,
 ): Promise<HydratedSearchResults> {
 	if (items.length === 0 && (!candidateIds || candidateIds.length === 0))
 		return [];
@@ -606,6 +666,21 @@ async function hydrateResults(
 					),
 					isNull(documents.deletedAt),
 					inArray(documents.id, visibleIds),
+					workspaceCategory
+						? and(
+								tenantOwnerCondition(
+									documents.ownerId,
+									documents.workspaceId,
+									ctx,
+								),
+								effectiveDocumentCategorySetCondition(
+									documents.categoryId,
+									documents.folderId,
+									ctx,
+									workspaceCategory,
+								),
+							)
+						: undefined,
 					allowedDocumentIds
 						? inArray(documents.id, allowedDocumentIds)
 						: undefined,
@@ -660,6 +735,7 @@ async function hydrateResults(
 					)})
 						AND ${tenantOwnerSql("d", ctx)}
 						AND d.deleted_at IS NULL
+						${workspaceCategory ? sql`AND ${effectiveDocumentCategorySetCondition(sql`d.category_id`, sql`d.folder_id`, ctx, workspaceCategory)}` : sql``}
 						AND d.active_embedding_generation IS NOT NULL
 						AND de.generation_id = d.active_embedding_generation
 						AND de.is_valid = true
