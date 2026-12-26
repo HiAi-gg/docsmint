@@ -26,6 +26,7 @@ type SearchQueryExecutor = (
 ) => Promise<unknown[]>;
 
 export interface RetrieverOptions {
+	catalogLookup?: (term: string, size: number) => string[];
 	limit?: number;
 	/** Optional document allow-list used by share guests and scoped callers. */
 	documentIds?: string[];
@@ -58,13 +59,29 @@ export async function retrieveFastChannels(
 	options: RetrieverOptions = {},
 ): Promise<ChannelResult[]> {
 	const limit = clampLimit(options.limit ?? DEFAULT_LIMIT);
+	if (options.catalogLookup) {
+		if (
+			options.documentIds ||
+			!options.categoryId ||
+			ctx.resourceScope?.categoryId !== options.categoryId
+		)
+			throw Error("Invalid search scope");
+		options = {
+			...options,
+			documentIds: options.catalogLookup(plan.normalized, Math.max(64, limit)),
+		};
+	}
 	const execute = options.execute ?? productionExecutor;
 	const vectorMinSimilarity =
 		options.vectorMinSimilarity ?? config.SEARCH_VECTOR_MIN_SIMILARITY;
 	const fuzzyMinSimilarity =
 		options.fuzzyMinSimilarity ?? config.SEARCH_FUZZY_MIN_SIMILARITY;
 	if (options.documentIds && options.documentIds.length === 0) {
-		return ["exact", "fts", "fuzzy", "vector"].map((channel) => ({
+		return (
+			options.catalogLookup
+				? ["exact", "fts", "fuzzy"]
+				: ["exact", "fts", "fuzzy", "vector"]
+		).map((channel) => ({
 			channel: channel as SearchChannel,
 			candidates: [],
 			durationMs: 0,
@@ -105,19 +122,23 @@ export async function retrieveFastChannels(
 				options.documentIds,
 			),
 		),
-		measure("vector", () =>
-			retrieveVector(
-				ctx,
-				plan,
-				limit,
-				vectorMinSimilarity,
-				execute,
-				options.queryEmbedding,
-				options.getEmbedding,
-				scopedOptions,
-				options.documentIds,
-			),
-		),
+		...(options.catalogLookup
+			? []
+			: [
+					measure("vector", () =>
+						retrieveVector(
+							ctx,
+							plan,
+							limit,
+							vectorMinSimilarity,
+							execute,
+							options.queryEmbedding,
+							options.getEmbedding,
+							scopedOptions,
+							options.documentIds,
+						),
+					),
+				]),
 	];
 
 	const settled = await Promise.allSettled(tasks);

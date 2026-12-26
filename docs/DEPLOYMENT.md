@@ -286,3 +286,30 @@ Compose binds the web port to loopback by default. Local quickstart URLs are unc
 Compose sets DOCSMINT_TRUSTED_PROXIES for its own services. For standalone installations, leave this option empty on a direct connection or specify the exact IP addresses of your dedicated proxies, separated by commas. Leave adapter-node ADDRESS_HEADER unset. Check both direct access and proxy routing after an upgrade.
 
 For remote AI providers, set a spending limit with the provider. Configure PROVIDER_REQUESTS_PER_MINUTE for background jobs per operation and worker. Zero disables this optional throughput cap.
+
+## Large catalog search
+
+For a high-volume external category reader, set `SEARCH_CATALOG_INDEX_SCOPE` on
+the API to `readerUUID:workspaceUUID:categoryUUID` and restart it. Leave it empty
+to disable indexing. This setting grants no access. Signed requests must still
+match all three IDs, the viewer role and category read permission. Use only a
+dedicated reader authorized for the whole category.
+
+The API builds one in-memory, contentless SQLite FTS5 index from a PostgreSQL
+tenant cursor. Allow memory for two copies during refresh (512 MiB page
+limit per index plus runtime overhead). Wait for the `Search catalog ready` log
+before switching traffic. Initial construction can take minutes. During this
+interval, indexed searches return 503 with Retry-After. A failed refresh keeps
+the previous snapshot and retries in one minute. Refresh starts 15 minutes after
+each successful build. New content can take a refresh cycle plus build time to
+appear. Deletions and access changes are checked against live PostgreSQL rows.
+
+The fast path applies to plain relevance searches with
+`queryExpansion=cross_language` and no extra filters. It shortlists by full
+text and title trigrams and rechecks matches with PostgreSQL lexical operators.
+It uses rank fusion and the configured reranker without graph or vector-only
+neighbors. Strong direct matches can skip remote expansion. A small occupational
+glossary can correct and translate unambiguous single terms locally. Other
+queries still use the configured expansion service and depend on its latency.
+Quoted phrases, exclusions, OR expressions and filtered searches use the
+standard retrieval path. Counts describe authorized ranked candidates.

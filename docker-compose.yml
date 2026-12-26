@@ -183,6 +183,7 @@ services:
       GRAPH_EXTRACT_FALLBACK_2_API_KEY: ${GRAPH_EXTRACT_FALLBACK_2_API_KEY:-}
       GRAPH_EXTRACT_FALLBACK_2_MODEL: ${GRAPH_EXTRACT_FALLBACK_2_MODEL:-google/gemma-4-31b-it}
       GRAPH_EXTRACT_MIN_CONFIDENCE: ${GRAPH_EXTRACT_MIN_CONFIDENCE:-0.5}
+      SEARCH_CATALOG_INDEX_SCOPE: ${SEARCH_CATALOG_INDEX_SCOPE:-}
       SEARCH_EXPANSION_ENABLED: ${SEARCH_EXPANSION_ENABLED:-true}
       SEARCH_EXPANSION_BASE_URL: ${SEARCH_EXPANSION_BASE_URL:-https://openrouter.ai/api/v1}
       SEARCH_EXPANSION_API_KEY: ${SEARCH_EXPANSION_API_KEY:-}
@@ -270,7 +271,7 @@ services:
       dockerfile: frontend/Dockerfile
       args:
         PUBLIC_APP_ID: ${PUBLIC_APP_ID:-docsmint}
-        PUBLIC_DEPLOYMENT_ID: ${PUBLIC_DEPLOYMENT_ID:-docsmint-oss-2.2.13}
+        PUBLIC_DEPLOYMENT_ID: ${PUBLIC_DEPLOYMENT_ID:-docsmint-oss-2.2.14}
     restart: unless-stopped
     ports:
       # WEB_PORT selects only the published host port. The container contract

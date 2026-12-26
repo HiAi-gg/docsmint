@@ -17,6 +17,7 @@ import {
 	recordSearchOutcomeMetrics,
 } from "../lib/metrics";
 import { withTenant } from "../lib/with-tenant";
+import { localCatalogExpansion } from "./catalog-expansion";
 import { evaluateConfidence } from "./confidence";
 import {
 	_buildGraphVisibilityScope,
@@ -45,6 +46,7 @@ import type {
 
 export interface SearchRequest {
 	query: string;
+	catalogLookup?: RetrieverOptions["catalogLookup"];
 	/** Explicit full-query language expansion for an authorized category. */
 	crossLanguageExpansion?: boolean;
 	page?: number;
@@ -111,6 +113,7 @@ export interface SearchAdapterOptions {
 		plan: QueryPlan,
 		options?: {
 			limit?: number;
+			catalogLookup?: RetrieverOptions["catalogLookup"];
 			documentIds?: string[];
 			categoryId?: string;
 			filters?: RetrieverOptions["filters"];
@@ -197,12 +200,25 @@ export async function searchDocuments(
 	const scopedCategory = ctx.resourceScope?.kind === "category";
 	const requestedCrossLanguage =
 		scopedCategory && request.crossLanguageExpansion === true;
-	const expandEarly = languageMismatch || requestedCrossLanguage;
-	const runExpansion = () =>
+	const localExpansion =
+		request.catalogLookup && requestedCrossLanguage
+			? localCatalogExpansion(plan)
+			: null;
+	// For Latin-script queries, look for strong direct matches before paying for
+	// translation. Unknown terms (including Latin-script languages) still expand.
+	const deferExpansion = Boolean(
+		request.catalogLookup && !languageMismatch && !localExpansion,
+	);
+	const expandEarly =
+		!deferExpansion && (languageMismatch || requestedCrossLanguage);
+	const runExpansion = async () =>
+		localExpansion ??
 		expand(plan, {
 			tenantScope: ctx.workspaceId ?? ctx.userId,
 			ownerId: ctx.userId,
-			...(expandEarly && scopedCategory ? { overlapFallbacks: true } : {}),
+			...((expandEarly || requestedCrossLanguage) && scopedCategory
+				? { overlapFallbacks: true }
+				: {}),
 			...(requestedCrossLanguage ? { preserveIntent: true } : {}),
 		});
 	// Expand alongside lexical retrieval when a language difference is known or
@@ -220,6 +236,9 @@ export async function searchDocuments(
 		try {
 			return await retrieveExpanded(ctx, expandedPlan, {
 				limit: rankingWindow,
+				...(request.catalogLookup
+					? { catalogLookup: request.catalogLookup }
+					: {}),
 				documentIds: request.documentIds,
 				categoryId: request.authorizedCategoryId ?? request.filters?.categoryId,
 				filters: request.filters,
@@ -240,6 +259,9 @@ export async function searchDocuments(
 	const fastStarted = performance.now();
 	try {
 		fast = await retrieveFast(ctx, plan, {
+			...(request.catalogLookup
+				? { catalogLookup: request.catalogLookup }
+				: {}),
 			limit: rankingWindow,
 			documentIds: request.documentIds,
 			categoryId: request.authorizedCategoryId ?? request.filters?.categoryId,
@@ -269,7 +291,7 @@ export async function searchDocuments(
 		performance.now() - fastStarted,
 	);
 	if (
-		fast.length === CHANNELS.length &&
+		fast.length === (request.catalogLookup ? 3 : CHANNELS.length) &&
 		fast.every((channel) => channel.errorCode)
 	) {
 		throw new SearchUnavailableError();
@@ -285,7 +307,19 @@ export async function searchDocuments(
 	let expansionAttempted = false;
 	let expansionUsed = false;
 	let expanded: ChannelResult[] = [];
-	if (requestedCrossLanguage || !confidence.confident) {
+	const directHit =
+		deferExpansion &&
+		fast.some(
+			(c) =>
+				(c.channel === "exact" && c.candidates.length > 0) ||
+				(c.channel === "fuzzy" &&
+					(c.candidates[0]?.rawScore ?? 0) >= 0.5 &&
+					fast.some(
+						(f) =>
+							f.channel === "fts" && f.candidates.length >= Math.min(5, limit),
+					)),
+		);
+	if (!directHit && (requestedCrossLanguage || !confidence.confident)) {
 		expansionAttempted = true;
 		const expandedStarted = earlyExpansionStarted ?? performance.now();
 		try {
@@ -337,7 +371,8 @@ export async function searchDocuments(
 		rrfOptions,
 	);
 	const graphPlan = expandedPlan ?? plan;
-	const graphAttempted = request.graphEnabled !== false;
+	const graphAttempted =
+		!request.catalogLookup && request.graphEnabled !== false;
 	const rerankEnabled = request.rerankEnabled ?? config.SEARCH_RERANK_ENABLED;
 	const graphPosition =
 		request.rerankGraphPosition ?? config.SEARCH_RERANK_GRAPH_POSITION;
@@ -613,6 +648,7 @@ async function defaultExpandedRetriever(
 	plan: QueryPlan,
 	options: {
 		limit?: number;
+		catalogLookup?: RetrieverOptions["catalogLookup"];
 		documentIds?: string[];
 		categoryId?: string;
 		filters?: RetrieverOptions["filters"];
@@ -633,6 +669,9 @@ async function defaultExpandedRetriever(
 			const result = await retrieveFastChannels(ctx, variantPlan, {
 				limit,
 				includeExact: false,
+				...(options.catalogLookup
+					? { catalogLookup: options.catalogLookup }
+					: {}),
 				documentIds: options.documentIds,
 				categoryId: options.categoryId,
 				filters: options.filters,
