@@ -1,101 +1,42 @@
-# hiai-docs unified PostgreSQL image: vector + vectorscale + age + pg_trgm
-# in a single database.
-#
-# Build:   docker compose build postgres
-# Versions (latest stable as of 2026-06-29):
-#   - PostgreSQL    18.1 (Debian 13 "trixie" base — required so the
-#                    glibc on the base image matches the glibc that
-#                    Apache AGE's prebuilt `.so` was linked against)
-#   - pgvector      0.8.3
-#   - pgvectorscale 0.9.0
-#   - Apache AGE    1.7.0 (binary copied from apache/age:release_PG18_1.7.0
-#                    because AGE 1.7.0 source needs the btree
-#                    `graphid_ops` operator class that ships with PG18
-#                    — building it from source against a fresh PG
-#                    produces an `.so` that fails at runtime with
-#                    "operator class graphid_ops does not exist".)
-#   - pg_trgm       1.6  (PostgreSQL contrib)
-#
-# Schema, indexes, and FKs are applied via Drizzle migrations from
-# packages/db/src/migrations (run by the one-shot migration job after the
-# database is healthy). This image bootstraps extensions and owner-role
-# configuration; all application and GraphRAG DDL is owned by Drizzle.
+# PostgreSQL and the extension binaries use the same Debian 13 base and PG major.
+FROM postgres:18.7-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579 AS base
 
-# --- Stage 1: build pgvector + pgvectorscale from source
-FROM postgres:18.1 AS builder
-
-ARG PGVECTOR_VERSION=0.8.3
-ARG PGVECTORSCALE_VERSION=0.9.0
-# pgvectorscale 0.9.0's Cargo.toml requires pgrx 0.16.x; 0.9.8 (the
-# version hard-coded in the upstream Makefile) only supports PG13-PG15
-# and will not accept --pg18.
-ARG PGRX_VERSION=0.16.1
-
-ENV DEBIAN_FRONTEND=noninteractive
-
+FROM base AS extensions
+ARG TARGETARCH
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    bison \
-    flex \
-    git \
-    ca-certificates \
-    curl \
-    pkg-config \
-    libssl-dev \
-    libreadline-dev \
-    zlib1g-dev \
-    libxml2-dev \
-    libclang-dev \
-    clang \
-    postgresql-server-dev-18 \
+    build-essential ca-certificates curl git bison flex postgresql-server-dev-18="$PG_VERSION" unzip \
     && rm -rf /var/lib/apt/lists/*
 
-# Rust toolchain (needed for pgvectorscale via pgrx).
-RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y \
-    --default-toolchain stable --profile minimal --no-modify-path
-ENV PATH="/root/.cargo/bin:/usr/local/bin:${PATH}"
+# Avoid CPU-specific compiler flags so the built vector extension is portable.
+RUN git clone --depth 1 --branch v1.0.0 https://github.com/pgvector/pgvector.git /tmp/vector \
+    && test "$(git -C /tmp/vector rev-parse HEAD)" = 5ffa949c3f286ec8fe3b37ec4c17dd24d2522afc \
+    && make -C /tmp/vector -j"$(nproc)" OPTFLAGS="" \
+    && make -C /tmp/vector install DESTDIR=/output
 
-# pgvector (C++) — built from source for the current base.
-RUN git clone --depth 1 --branch v${PGVECTOR_VERSION} https://github.com/pgvector/pgvector.git /tmp/pgvector \
-    && cd /tmp/pgvector && make -j"$(nproc)" && make install \
-    && rm -rf /tmp/pgvector
+# Build from the Apache Software Foundation's stable PG18 source release.
+RUN curl -fsSLo /tmp/age.tar.gz https://downloads.apache.org/age/PG18/1.8.0/apache-age-1.8.0-src.tar.gz \
+    && printf '%s  %s\n' '8103dc6a4daec0441c2bdfe4e456be619d04526efa5c4e1a5148a29d7e6359e5df7d9a1fabbc6a6a08f6229c4d6f8634b7bf3554eca8ffb58550382542279866' /tmp/age.tar.gz \
+        | sha512sum -c - \
+    && mkdir /tmp/age \
+    && tar -xzf /tmp/age.tar.gz --strip-components=1 -C /tmp/age \
+    && make -C /tmp/age -j"$(nproc)" \
+    && make -C /tmp/age install DESTDIR=/output
 
-# cargo-pgrx (the cargo subcommand that builds pgrx extensions).
-RUN cargo install --locked --version ${PGRX_VERSION} --root /usr/local cargo-pgrx \
-    && cargo pgrx init --pg18 /usr/lib/postgresql/18/bin/pg_config 2>/dev/null || true
+# Use the release's PG18 Debian binary with the digest for this architecture.
+RUN case "$TARGETARCH" in \
+        amd64) sha=63f244a4a4ff356d972137a3c501f9359420d1bc5fdc7e0e2bafd138feaac245 ;; \
+        arm64) sha=6b15969f137f59787f9e84892f3cf0782fbc32b932217dd8ed07db3f985b0f96 ;; \
+        *) printf 'Unsupported pgvectorscale architecture: %s\n' "$TARGETARCH" >&2; exit 1 ;; \
+    esac \
+    && curl -fsSLo /tmp/vectorscale.zip "https://github.com/timescale/pgvectorscale/releases/download/0.9.1/pgvectorscale-0.9.1-pg18-$TARGETARCH.zip" \
+    && printf '%s  %s\n' "$sha" /tmp/vectorscale.zip | sha256sum -c - \
+    && unzip -p /tmp/vectorscale.zip "pgvectorscale-postgresql-18_0.9.1-Linux_$TARGETARCH.deb" > /tmp/vectorscale.deb \
+    && dpkg-deb --extract /tmp/vectorscale.deb /output
 
-# pgvectorscale (Rust via pgrx). We invoke `cargo pgrx install`
-# directly with the pg18 feature flag because the upstream Makefile
-# only goes up to pg15.
-RUN git clone --depth 1 --branch ${PGVECTORSCALE_VERSION} https://github.com/timescale/pgvectorscale.git /tmp/pgvectorscale \
-    && cd /tmp/pgvectorscale/pgvectorscale && cargo pgrx install --release --features pg18 \
-    && rm -rf /tmp/pgvectorscale /root/.cargo/registry /root/.cargo/git
+FROM base
+COPY --from=extensions /output/usr/lib/postgresql/18/lib/ /usr/lib/postgresql/18/lib/
+COPY --from=extensions /output/usr/share/postgresql/18/extension/ /usr/share/postgresql/18/extension/
 
-# --- Stage 2: pull prebuilt Apache AGE 1.7.0 binaries
-FROM apache/age:release_PG18_1.7.0 AS age_src
-
-# --- Stage 3: runtime image
-FROM postgres:18.1
-
-# pgvector + pgvectorscale (built in the builder stage).
-COPY --from=builder /usr/lib/postgresql/18/lib/vector.so /usr/lib/postgresql/18/lib/vector.so
-COPY --from=builder /usr/lib/postgresql/18/lib/vectorscale-*.so /usr/lib/postgresql/18/lib/
-COPY --from=builder /usr/share/postgresql/18/extension/vector* /usr/share/postgresql/18/extension/
-COPY --from=builder /usr/share/postgresql/18/extension/vectorscale* /usr/share/postgresql/18/extension/
-
-# Apache AGE (1.7.0) — copied from the official image.
-COPY --from=age_src /usr/lib/postgresql/18/lib/age.so /usr/lib/postgresql/18/lib/age.so
-COPY --from=age_src /usr/share/postgresql/18/extension/age* /usr/share/postgresql/18/extension/
-
-# Runtime shared libs without the dev toolchain.
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    libxml2 \
-    ca-certificates \
-    && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
-
+# Keep graph DDL in application migrations and preserve the runtime role bootstrap.
 COPY --chmod=0644 init.sql /docker-entrypoint-initdb.d/00-extensions.sql
-COPY 01-runtime-role.sh /docker-entrypoint-initdb.d/01-runtime-role.sh
-RUN chmod 0755 /docker-entrypoint-initdb.d/01-runtime-role.sh
-
-EXPOSE 5432
-CMD ["postgres"]
+COPY --chmod=0755 01-runtime-role.sh /docker-entrypoint-initdb.d/01-runtime-role.sh
