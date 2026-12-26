@@ -231,14 +231,14 @@ test("Docker smoke rejects a migrate container recreated by application startup"
 	);
 });
 
-test("Docker smoke rejects incorrect Compose labels and unhealthy services", async () => {
-	for (const [mode, message] of [
-		["project-label", "web Compose project label mismatch"],
-		["service-label", "web Compose service label mismatch"],
-		["health", "web must be running and healthy"],
-	] as const) {
+for (const [mode, message] of [
+	["project-label", "web Compose project label mismatch"],
+	["service-label", "web Compose service label mismatch"],
+	["health", "web must be running and healthy"],
+] as const) {
+	test(`Docker smoke rejects invalid web ${mode}`, async () => {
 		const result = await runSmoke({ FAKE_BAD_SERVICE: "web", FAKE_BAD_MODE: mode });
 		expect(result.exitCode).toBe(1);
 		expect(result.stderr).toContain(message);
-	}
-});
+	}, 15_000);
+}

@@ -101,6 +101,26 @@ async function readBrowserJson(session: string, expression: string): Promise<unk
 	return jsonResult(await browserJson(session, ["eval", expression]));
 }
 
+// A disconnected browser fetch can be repeated for a read only. HTTP errors,
+// invalid JSON, failed writes and all content assertions remain fatal.
+async function readDocumentProof(session: string, url: string) {
+	for (let attempt = 0; ; attempt++) {
+		try {
+			return await readBrowserJson(session,
+				`(async () => {
+					const response = await fetch(${JSON.stringify(url)});
+					if (response.status !== 200) throw new Error("Document GET status " + response.status);
+					return JSON.stringify({ status: response.status, body: await response.json() });
+				})()`
+			) as { status: number; body: Record<string, unknown> };
+		} catch (error) {
+			if (attempt >= 2 || !(error instanceof Error) ||
+				!error.message.includes("TypeError: fetch error")) throw error;
+			await Bun.sleep(300 * (attempt + 1));
+		}
+	}
+}
+
 async function waitForBrowserCondition(session: string, expression: string, label: string) {
 	const deadline = Date.now() + 15_000;
 	while (Date.now() < deadline) {
@@ -270,7 +290,7 @@ async function runFlow(
 			"--name",
 			"New Document",
 		]);
-		await waitForUrl(
+		const createdUrl = await waitForUrl(
 			session,
 			(url) => url.startsWith(`${baseUrl}/docs/`),
 			"created document",
@@ -285,15 +305,13 @@ async function runFlow(
 		]);
 		await browser(session, ["wait", "5000"]);
 
-		const apiProof = jsonResult(
-			await browserJson(session, [
-				"eval",
-				"(async () => { const id = location.pathname.split('/').at(-1); const response = await fetch(`/api/documents/${id}`); return JSON.stringify({ id, status: response.status, body: await response.json() }); })()",
-			]),
-		) as Record<string, unknown>;
+		const id = new URL(createdUrl).pathname.split("/").at(-1);
+		if (!id || !/^[a-f0-9-]{36}$/i.test(id)) throw new Error("Invalid document URL");
+		const documentUrl = `${baseUrl}/api/documents/${id}`;
+		const apiProof = { id, ...await readDocumentProof(session, documentUrl) };
 		const serializedProof = JSON.stringify(apiProof);
 		if (
-			apiProof.status !== 200 ||
+			apiProof.status !== 200 || apiProof.body.id !== id ||
 			!serializedProof.includes(title) ||
 			!serializedProof.includes(content)
 		) {
@@ -313,10 +331,7 @@ async function runFlow(
 				return true;
 			})())`
 		);
-		const documentUrl = `${baseUrl}/api/documents/${apiProof.id}`;
-		const readDocumentBody = async () => readBrowserJson(session,
-			`(async () => JSON.stringify((await (await fetch(${JSON.stringify(documentUrl)})).json()).content))()`
-		);
+		const readDocumentBody = async () => (await readDocumentProof(session, documentUrl)).body.content;
 		const saveDeadline = Date.now() + 15_000;
 		while ((await readDocumentBody()) !== nextContent) {
 			if (Date.now() >= saveDeadline) throw new Error("Second browser edit did not persist");
