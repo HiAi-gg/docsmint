@@ -6,7 +6,7 @@ test("release version validator accepts the synchronized release tag", async () 
   await expect(
     validateReleaseVersion({
       root: new URL("../../../", import.meta.url),
-      tag: "v2.2.14",
+      tag: "v2.2.15",
     }),
   ).resolves.toBeUndefined();
 });

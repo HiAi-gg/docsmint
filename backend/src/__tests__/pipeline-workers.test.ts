@@ -470,6 +470,33 @@ describe("embed pipeline worker", () => {
 		return { deps, order, activationContexts };
 	}
 
+	test("exhausted providers defer the batch before storage and allow replay", async () => {
+		const { deps, order } = harness();
+		const data: EmbedBatchJob = {
+			...base,
+			stage: "embed",
+			batchIndex: 0,
+			totalBatches: 1,
+			chunkIndexes: [0],
+		};
+		const success = deps.getEmbedding;
+		deps.getEmbedding = async () => ({
+			ok: false,
+			code: "provider_error",
+			retryAfterMs: 600000,
+		});
+		deps.storeBatch = async () => {
+			order.push("store");
+			return "stored";
+		};
+		await expect(processEmbedJob({ data }, deps)).rejects.toMatchObject({
+			delay: 600000,
+		});
+		expect(order).toEqual([]);
+		deps.getEmbedding = success;
+		await processEmbedJob({ data }, deps);
+		expect(order).toEqual(["store", "activate", "graph"]);
+	});
 	test("activates the complete embedding generation before graph enqueue", async () => {
 		const { deps, order } = harness();
 		const result = await processEmbedJob(

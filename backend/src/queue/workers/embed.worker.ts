@@ -11,6 +11,11 @@ import {
 import { withOwnerSlot } from "../fair-scheduler";
 import { DEFAULT_JOB_OPTIONS, QUEUE_NAMES, SOURCE_PRIORITY } from "../names";
 
+export class EmbedQueuePause extends Error {
+	constructor(readonly delay: number) {
+		super("embedding_provider_cooldown");
+	}
+}
 export interface EmbedWorkerDependencies {
 	isCancelled?(job: EmbedBatchJob): Promise<boolean>;
 	loadDocument(input: EmbedBatchJob): Promise<{
@@ -119,6 +124,8 @@ export async function processEmbedJob(
 							? `${document.metadataPreamble}\n\n${chunk.text}`
 							: chunk.text;
 						const result = await deps.getEmbedding(providerText);
+						if (!result.ok && result.retryAfterMs)
+							throw new EmbedQueuePause(result.retryAfterMs);
 						if (!result.ok) throw new Error(`embedding_${result.code}`);
 						return { index, chunk, result };
 					}),
@@ -215,15 +222,24 @@ export function createEmbedWorker(
 	deps: EmbedWorkerDependencies,
 	options: { concurrency?: number } = {},
 ): Worker<EmbedBatchJob> {
-	return new Worker<EmbedBatchJob>(
+	const worker: Worker<EmbedBatchJob> = new Worker<EmbedBatchJob>(
 		QUEUE_NAMES.embed,
-		(job) =>
-			withOwnerSlot(job.data.ownerId, "embed", () =>
-				processEmbedJob(job, deps),
-			),
+		async (job) => {
+			try {
+				return await withOwnerSlot(job.data.ownerId, "embed", () =>
+					processEmbedJob(job, deps),
+				);
+			} catch (error) {
+				if (!(error instanceof EmbedQueuePause)) throw error;
+				await worker.rateLimit(error.delay);
+				throw Worker.RateLimitError();
+			}
+		},
 		{
+			limiter: { max: 1000, duration: 1000 },
 			connection: createBullMqConnection(redisUrl),
 			concurrency: options.concurrency ?? 3,
 		},
 	);
+	return worker;
 }

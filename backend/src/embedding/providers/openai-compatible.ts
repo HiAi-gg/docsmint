@@ -4,8 +4,8 @@
  * (OpenAI, OpenRouter, Voyage, local Ollama, etc.).
  */
 
-import { logger } from "../../lib/logger";
 import { EMBEDDING_DIMENSIONS } from "../utils";
+import { EmbeddingCooldown, providerGuard } from "./cooldown";
 
 interface OpenAICompatibleEmbeddingResponse {
 	data: Array<{ embedding: number[] }>;
@@ -28,6 +28,7 @@ export async function getOpenAICompatibleEmbedding(
 ): Promise<number[]> {
 	const url = `${baseUrl.replace(/\/$/, "")}/embeddings`;
 
+	const fail = providerGuard(url, apiKey, model);
 	const controller = new AbortController();
 	const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -41,6 +42,7 @@ export async function getOpenAICompatibleEmbedding(
 	try {
 		const response = await fetch(url, {
 			method: "POST",
+			redirect: "error",
 			headers,
 			body: JSON.stringify({
 				model,
@@ -52,9 +54,7 @@ export async function getOpenAICompatibleEmbedding(
 
 		if (!response.ok) {
 			const body = await response.text().catch(() => "unknown");
-			throw new Error(
-				`OpenAI-compatible embedding failed: ${response.status} ${body}`,
-			);
+			fail(response.status, body, response.headers.get("retry-after"));
 		}
 
 		const data = (await response.json()) as OpenAICompatibleEmbeddingResponse;
@@ -75,16 +75,19 @@ export async function getOpenAICompatibleEmbedding(
 		return embedding;
 	} catch (err) {
 		if (err instanceof Error && err.name === "AbortError") {
-			logger.error(
-				{ url, model },
-				"OpenAI-compatible embedding request timed out",
-			);
 			throw new Error(
 				`OpenAI-compatible embedding timed out after ${timeoutMs}ms`,
 			);
 		}
-		logger.error({ err, url, model }, "OpenAI-compatible embedding error");
-		throw err;
+		if (
+			err instanceof EmbeddingCooldown ||
+			(err instanceof Error &&
+				/^OpenAI-compatible (embedding failed: [0-9]{3}$|provider returned)/.test(
+					err.message,
+				))
+		)
+			throw err;
+		throw new Error("Embedding request failed or returned invalid JSON");
 	} finally {
 		clearTimeout(timeout);
 	}
