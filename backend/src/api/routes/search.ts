@@ -29,6 +29,7 @@ import { withTenant } from "../../lib/with-tenant";
 import {
 	getCatalogIndex,
 	matchesCatalogReader,
+	useCatalogIndex,
 } from "../../search/catalog-index";
 import {
 	_buildGraphVisibilityScope,
@@ -353,18 +354,12 @@ export function createSearchRoutes(
 					set.status = 403;
 					return { error: "Forbidden" };
 				}
-				const catalog =
-					workspaceCategory &&
-					queryExpansion === "cross_language" &&
-					matchesCatalogReader(ctx, config.SEARCH_CATALOG_INDEX_SCOPE) &&
-					!folder &&
-					!folderId &&
-					!tagIds?.length &&
-					!tags &&
-					!dateFrom &&
-					!dateTo &&
-					(!sort || sort === "relevance") &&
-					!/(?:^|\s)(?:-|OR\s)|"/u.test(q);
+				const catalog = useCatalogIndex(
+					ctx,
+					config.SEARCH_CATALOG_INDEX_SCOPE,
+					workspaceCategory,
+					parsed.data,
+				);
 				if (catalog && !getCatalogIndex()) {
 					set.status = 503;
 					set.headers["Retry-After"] = "10";

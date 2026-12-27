@@ -127,6 +127,42 @@ export function matchesCatalogReader(ctx: TenantContext, scope?: string) {
 	);
 }
 
+// Only plain relevance requests can use the bounded lexical shortlist.
+// Expansion controls query variants, not which index is authorized.
+export function useCatalogIndex(
+	ctx: TenantContext,
+	scope: string | undefined,
+	category: string | undefined,
+	query: {
+		q?: string;
+		queryExpansion: "auto" | "cross_language";
+		sort: string;
+		folder?: string;
+		folderId?: string;
+		tags?: string;
+		tagIds?: readonly string[];
+		dateFrom?: string;
+		dateTo?: string;
+	},
+) {
+	const text = query.q?.trim();
+	return Boolean(
+		text &&
+			text.length <= 200 &&
+			category &&
+			ctx.resourceScope?.categoryId === category &&
+			matchesCatalogReader(ctx, scope) &&
+			!query.folder &&
+			!query.folderId &&
+			!query.tagIds?.length &&
+			!query.tags &&
+			!query.dateFrom &&
+			!query.dateTo &&
+			query.sort === "relevance" &&
+			!/(?:^|\s)(?:-|OR\s)|"/u.test(text),
+	);
+}
+
 let current: CatalogIndex | undefined;
 export function getCatalogIndex() {
 	return current;
