@@ -136,6 +136,7 @@ async function storageObjectExists(key: string): Promise<boolean> {
 describe.skipIf(!databaseUrl)(
 	"recursive metadata impact PostgreSQL contract",
 	() => {
+		// Includes fixture setup, concurrent transactions and teardown. Keep explicit SQL lock deadlines.
 		test("restore invalidates warm reads and rejects a stale editor save", async () => {
 			const setup = postgres(databaseUrl as string, { max: 1 });
 			const ownerId = crypto.randomUUID();
@@ -417,7 +418,7 @@ describe.skipIf(!databaseUrl)(
 				await setup`DELETE FROM public.users WHERE id = ${ownerId}::uuid`;
 				await Promise.all([setup.end(), contender.end()]);
 			}
-		});
+		}, 30_000);
 
 		test("stages only embedding state and preserves the document concurrency token and revision", async () => {
 			const setup = postgres(databaseUrl as string, { max: 1 });
@@ -500,7 +501,7 @@ describe.skipIf(!databaseUrl)(
 				await setup`DELETE FROM public.users WHERE id = ${ownerId}::uuid`;
 				await Promise.all([setup.end(), snapshotClient.client.end()]);
 			}
-		});
+		}, 30_000);
 
 		test("acknowledges a completed exact generation without changing the document", async () => {
 			const setup = postgres(databaseUrl as string, { max: 1 });
@@ -590,7 +591,7 @@ describe.skipIf(!databaseUrl)(
 				await setup`DELETE FROM public.users WHERE id = ${ownerId}::uuid`;
 				await Promise.all([setup.end(), snapshotClient.client.end()]);
 			}
-		});
+		}, 30_000);
 
 		test("serializes bulk staging with run-first worker transactions without deadlock", async () => {
 			const setup = postgres(databaseUrl as string, { max: 1 });
@@ -711,7 +712,7 @@ describe.skipIf(!databaseUrl)(
 					snapshotClient.client.end(),
 				]);
 			}
-		});
+		}, 30_000);
 
 		test("serializes hard purge before its document-to-pipeline cascade", async () => {
 			const setup = postgres(databaseUrl as string, { max: 1 });
@@ -834,7 +835,7 @@ describe.skipIf(!databaseUrl)(
 				await setup`DELETE FROM public.api_keys WHERE key_hash = ${keyHash}`;
 				await Promise.all([setup.end(), worker.end(), observer.end()]);
 			}
-		});
+		}, 30_000);
 
 		test("hard purge and restore cannot commit a partial storage cleanup", async () => {
 			const setup = postgres(databaseUrl as string, { max: 2 });
@@ -981,7 +982,7 @@ describe.skipIf(!databaseUrl)(
 				await setup`DELETE FROM public.api_keys WHERE key_hash = ${keyHash}`;
 				await Promise.all([setup.end(), blocker.end(), observer.end()]);
 			}
-		});
+		}, 30_000);
 
 		test("rolls back staged cleanup when the authoritative hard purge deletes zero rows", async () => {
 			const setup = postgres(databaseUrl as string, { max: 1 });
@@ -1056,7 +1057,7 @@ describe.skipIf(!databaseUrl)(
 				await setup`DELETE FROM public.api_keys WHERE key_hash = ${keyHash}`;
 				await setup.end();
 			}
-		});
+		}, 30_000);
 
 		test("rejects a foreign hard-purge target before acquiring its pipeline lock", async () => {
 			const setup = postgres(databaseUrl as string, { max: 1 });
@@ -1133,7 +1134,7 @@ describe.skipIf(!databaseUrl)(
 					WHERE id IN (${foreignOwnerId}::uuid, ${attackerId}::uuid)`;
 				await Promise.all([setup.end(), worker.end()]);
 			}
-		});
+		}, 30_000);
 
 		test("serializes lifecycle document purge before pipeline cascades", async () => {
 			const setup = postgres(databaseUrl as string, { max: 1 });
@@ -2216,7 +2217,7 @@ describe.skipIf(!databaseUrl)(
 				await setup`DELETE FROM public.users WHERE id = ${ownerId}::uuid`;
 				await Promise.all([setup.end(), snapshotClient.client.end()]);
 			}
-		});
+		}, 30_000);
 
 		test("does not let an obsolete metadata snapshot overwrite or cancel a newer content run", async () => {
 			const setup = postgres(databaseUrl as string, { max: 1 });
@@ -2295,7 +2296,7 @@ describe.skipIf(!databaseUrl)(
 				await setup`DELETE FROM public.users WHERE id = ${ownerId}::uuid`;
 				await Promise.all([setup.end(), snapshotClient.client.end()]);
 			}
-		});
+		}, 30_000);
 
 		test("finds direct and two-level effective-category documents in owner and workspace tenants", async () => {
 			const setup = postgres(databaseUrl as string, { max: 1 });
@@ -2439,7 +2440,7 @@ describe.skipIf(!databaseUrl)(
 				await observed.client.end();
 				await setup.end();
 			}
-		});
+		}, 30_000);
 
 		test("holds deterministic descendant locks through the document snapshot", async () => {
 			const setup = postgres(databaseUrl as string, { max: 1 });
@@ -2518,7 +2519,7 @@ describe.skipIf(!databaseUrl)(
 					observer.end(),
 				]);
 			}
-		});
+		}, 30_000);
 
 		test.each([
 			"personal",
@@ -2645,6 +2646,6 @@ describe.skipIf(!databaseUrl)(
 					observer.end(),
 				]);
 			}
-		});
+		}, 30_000);
 	},
 );
