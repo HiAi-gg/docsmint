@@ -14,7 +14,7 @@ This is the release worksheet for the remote connector and the Claude plugin bun
 | Documentation | https://docsmint.com/mcp/connect |
 | Privacy | https://docsmint.com/privacy |
 | Support | https://docsmint.com/contact |
-| Icon | https://raw.githubusercontent.com/HiAi-gg/docsmint/main/plugins/claude/docsmint/.claude-plugin/icon.png (also served at https://docsmint.com/icons/docsmint-dark-maskable-512.png) |
+| Icon | https://raw.githubusercontent.com/HiAi-gg/docsmint/main/plugins/claude/docsmint/.claude-plugin/icon.png (8-bit 512×512 PNG derived from `docsmint-dark-512.png`) |
 | Product website | https://docsmint.com/ |
 | Authentication | Required, user-authorized OAuth. DocsMint Cloud 2.7.4 advertises OAuth CIMD support at `https://docsmint.com/.well-known/oauth-authorization-server`. Verify Claude's registration method against the live endpoint. |
 | Data access | Reads and writes DocsMint workspace content within user-authorized grants. |
@@ -40,9 +40,9 @@ Use the DocsMint publisher name and `hi@docsmint.com` as the review contact. Use
 - Repository: https://github.com/HiAi-gg/docsmint
 - Plugin folder: `plugins/claude/docsmint`
 - Marketplace catalog: `.claude-plugin/marketplace.json` at the repository root (Claude Code install: `/plugin install docsmint --marketplace HiAi-gg/docsmint`)
-- Tracked ref: `main` (release tag: `docsmint--v1.0.0`).
+- Tracked ref: `main` (release tag: `docsmint--v1.0.1`).
 - Listing description: the plugin README. Short description, version, and explicit `privacyPolicyUrl` come from `.claude-plugin/plugin.json`.
-- Icon: bundled 512×512 PNG at `plugins/claude/docsmint/.claude-plugin/icon.png`. Anthropic captures the listing icon only on the first save or submission in the developer portal.
+- Icon: bundled 8-bit 512×512 PNG at `plugins/claude/docsmint/.claude-plugin/icon.png` (derived from `docsmint-dark-512.png`). Anthropic captures the listing icon only on the first save or submission in the developer portal; updates require replacing it on the Listing tab and pass icon review separately.
 - Components: one workspace skill and the same remote HTTPS MCP endpoint as the separate connector listing.
 - No bundled binaries, scripts, dependency installers, static credentials, or local execution.
 - Validate the intended commit in the portal. Review the listing preview, data handling declarations and update settings before sending. Pair the two listings in the same Claude organization.
