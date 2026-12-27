@@ -61,7 +61,7 @@ test("unit, contract, and required integration discovery stay explicit", async (
 			"backend/src/__tests__/better-auth-account-postgres.integration.test.ts",
 			"backend/src/__tests__/legacy-sdk-http-postgres.integration.test.ts",
 			"backend/src/__tests__/content-access-postgres.integration.test.ts",
-			"backend/src/__tests__/metadata-impact-postgres.integration.test.ts",
+			"backend/src/__tests__/folder-totals-postgres.integration.test.ts backend/src/__tests__/metadata-impact-postgres.integration.test.ts",
 			"backend/src/__tests__/graph-routes.test.ts",
 			"backend/src/__tests__/graph-search-query.test.ts",
 			"packages/db/scripts/query-observer.integration.test.ts &&",
