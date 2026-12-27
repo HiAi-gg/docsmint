@@ -2,6 +2,7 @@
 
 ## [2.2.17] - 2026-12-27
 
+- Replace the 2.2.16 vector timeout query with separate SHOW and SET LOCAL statements.
 - Serve plain default searches through the configured category index and reuse the local multilingual glossary.
 
 ## [2.2.16] - 2026-12-27
