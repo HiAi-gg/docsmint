@@ -49,10 +49,13 @@ function providerApiKey(baseUrl: string, explicitKey?: string): string {
  * sample (the counter increment is intentionally skipped on that path —
  * we don't want to mis-classify exceptions as zero-vector fallbacks).
  */
-export async function getEmbedding(text: string): Promise<EmbeddingResult> {
+export async function getEmbedding(
+	text: string,
+	requiredModel?: string,
+): Promise<EmbeddingResult> {
 	const start = Date.now();
 	try {
-		return await getEmbeddingInner(text);
+		return await getEmbeddingInner(text, requiredModel);
 	} finally {
 		recordDuration(METRIC_NAMES.EMBEDDING_DURATION_MS, Date.now() - start);
 	}
@@ -125,8 +128,17 @@ function assignProviderError(
 	else errors.fallback2Error = message;
 }
 
-async function getEmbeddingInner(text: string): Promise<EmbeddingResult> {
-	const providers = configuredEmbeddingProviders();
+async function getEmbeddingInner(
+	text: string,
+	requiredModel?: string,
+): Promise<EmbeddingResult> {
+	const configured = configuredEmbeddingProviders();
+	// Work on an existing generation may fail over between endpoints, but not
+	// between different vector spaces. A new generation can still use any model.
+	const providers =
+		requiredModel === undefined
+			? configured
+			: configured.filter((slot) => slot.model === requiredModel);
 
 	if (providers.length === 0) {
 		logger.warn(
@@ -151,7 +163,7 @@ async function getEmbeddingInner(text: string): Promise<EmbeddingResult> {
 				provider.baseUrl,
 				providerApiKey(provider.baseUrl, provider.apiKey),
 				provider.model,
-				providers.length > 1
+				configured.length > 1
 					? Math.min(config.EMBEDDING_TIMEOUT_MS, 8000)
 					: config.EMBEDDING_TIMEOUT_MS,
 			);

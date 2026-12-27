@@ -786,6 +786,7 @@ export function createPipelineStageDependencies(
 							embeddingContextHash: preparation.contextHash,
 							metadataPreamble: preparation.metadataPreamble,
 							candidateChunkIndexes: candidateRows.map((row) => row.chunkIndex),
+							candidateModel: candidateRows[0]?.model,
 							batchStatus: batch?.status === "ready" ? "ready" : "processing",
 							profile: selectRecoveryProfile(
 								batch?.status === "ready",
@@ -796,11 +797,11 @@ export function createPipelineStageDependencies(
 					},
 				);
 			},
-			getEmbedding: (text) =>
+			getEmbedding: (text, requiredModel) =>
 				withProviderPermit(
 					providerProfile(`embedding:${config.EMBEDDING_MODEL ?? "default"}`),
 					"embed",
-					() => getEmbedding(text),
+					() => getEmbedding(text, requiredModel),
 				),
 			async storeBatch({ job, rows }) {
 				return withTenant(
@@ -832,6 +833,22 @@ export function createPipelineStageDependencies(
 						)
 							return "duplicate" as const;
 						if (rows.length > 0) {
+							// Concurrent initial batches may select different providers. The
+							// generation lock serializes this recheck with candidate writes.
+							const first = rows[0]!;
+							const [conflict] = await tx
+								.select({ index: documentEmbeddings.chunkIndex })
+								.from(documentEmbeddings)
+								.where(
+									and(
+										eq(documentEmbeddings.documentId, job.documentId),
+										eq(documentEmbeddings.generationId, job.generationId),
+										sql`(${documentEmbeddings.embeddingModel} IS DISTINCT FROM ${first.model} OR ${documentEmbeddings.embeddingProfile} IS DISTINCT FROM ${first.profile} OR ${documentEmbeddings.embeddingDimensions} IS DISTINCT FROM ${first.dimensions})`,
+									),
+								)
+								.limit(1);
+							if (conflict) throw new Error("mixed_embedding_profile");
+
 							await tx.delete(documentEmbeddings).where(
 								and(
 									eq(documentEmbeddings.documentId, job.documentId),

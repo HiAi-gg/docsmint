@@ -224,3 +224,26 @@ describe("embedding providers", () => {
 		expect(exact).toEqual([1, 2, 3]);
 	});
 });
+
+test("a generation with a selected model never falls back to another vector space", async () => {
+	configureEmbeddingProviders({ primary: true, fallback: true });
+	const calls: string[] = [];
+	globalThis.fetch = (async (url: string) => {
+		calls.push(url);
+		return url.includes("primary.test")
+			? new Response(null, { status: 500 })
+			: responseFor(vector(0.1));
+	}) as unknown as typeof fetch;
+	const { getEmbedding } = await loadEmbeddingModule();
+	expect((await getEmbedding("test", "primary-model")).ok).toBe(false);
+	expect(calls).toHaveLength(1);
+	expect(await getEmbedding("test", "fallback-model")).toMatchObject({
+		ok: true,
+		model: "fallback-model",
+	});
+	expect(calls[1]).toContain("fallback.test");
+	expect(await getEmbedding("new")).toMatchObject({
+		ok: true,
+		model: "fallback-model",
+	});
+});
