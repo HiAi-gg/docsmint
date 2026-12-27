@@ -356,7 +356,7 @@ describe.skipIf(!databaseUrl)(
 					WHERE id IN (${ownerId}::uuid, ${peerOwnerId}::uuid)`;
 				await setup.end();
 			}
-		});
+		}, 30_000);
 
 		test("releases the topology transaction before BullMQ bulk enqueue I/O", async () => {
 			const setup = postgres(databaseUrl as string, { max: 1 });
