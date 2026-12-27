@@ -479,11 +479,22 @@ function clampLimit(value: number): number {
 }
 
 async function productionExecutor(
-	_channel: SearchChannel,
+	channel: SearchChannel,
 	ctx: TenantContext,
 	query: unknown,
 ): Promise<unknown[]> {
 	return withTenant(ctx, async (tx) => {
+		// A provider deadline cannot cancel a vector scan that has already
+		// reached PostgreSQL. Bound just this transaction, retaining any
+		// stricter role limit. Lexical channels use separate transactions.
+		if (channel === "vector") {
+			await tx.execute(sql`
+				SELECT set_config('statement_timeout', '1500ms', true)
+				FROM pg_catalog.pg_settings
+				WHERE name = 'statement_timeout'
+				  AND (setting::int = 0 OR setting::int > 1500)
+			`);
+		}
 		// For category keys, these short queries repeat per expansion variant.
 		// PostgreSQL compilation costs more than it saves on this retrieval path.
 		if (ctx.resourceScope?.kind === "category") {

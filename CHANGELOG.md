@@ -3,6 +3,7 @@
 ## [2.2.16] - 2026-12-27
 
 - Reuse the selected embedding model across document batches and detect conflicting concurrent results before storing them.
+- Bound optional vector search scans in PostgreSQL so lexical matches remain available during storage pressure.
 - Include updated MCP tool titles and icons for the public integration.
 
 ## [2.2.15] - 2026-12-27
