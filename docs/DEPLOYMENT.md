@@ -304,8 +304,10 @@ the previous snapshot and retries in one minute. Refresh starts 15 minutes after
 each successful build. New content can take a refresh cycle plus build time to
 appear. Deletions and access changes are checked against live PostgreSQL rows.
 
-The fast path applies to plain relevance searches with
-`queryExpansion=cross_language` and no extra filters. It shortlists by full
+The fast path applies to plain relevance searches up to 200 characters with
+no extra filters. It covers both the default `queryExpansion=auto` and
+`queryExpansion=cross_language`. Automatic mode retains confidence-based
+expansion. It shortlists by full
 text and title trigrams and rechecks matches with PostgreSQL lexical operators.
 It uses rank fusion and the configured reranker without graph or vector-only
 neighbors. Strong direct matches can skip remote expansion. A small occupational

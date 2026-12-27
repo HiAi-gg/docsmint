@@ -1,6 +1,10 @@
 import { expect, test } from "bun:test";
 import type { TenantContext } from "@hiai-docs/db/with-tenant";
-import { CatalogIndex, matchesCatalogReader } from "../search/catalog-index";
+import {
+	CatalogIndex,
+	matchesCatalogReader,
+	useCatalogIndex,
+} from "../search/catalog-index";
 import { analyzeQuery } from "../search/query-analyzer";
 import { retrieveFastChannels } from "../search/retrievers";
 
@@ -80,4 +84,39 @@ test("catalog glossary keeps qualifiers and rejects unrelated terms", () => {
 	).toEqual(["electrician"]);
 	for (const term of ["электрик авто", "автоматизация", "плотник по дереву"])
 		expect(localCatalogExpansion(analyzeQuery(term))).toBeNull();
+});
+
+test("plain catalog reads use the authorized index in either expansion mode", () => {
+	const query = {
+		q: "Slack API",
+		sort: "relevance",
+		queryExpansion: "auto" as const,
+	};
+	expect(useCatalogIndex(reader, "u:w:c", "c", query)).toBe(true);
+	expect(
+		useCatalogIndex(reader, "u:w:c", "c", {
+			...query,
+			queryExpansion: "cross_language",
+		}),
+	).toBe(true);
+	for (const patch of [
+		{ folderId: "x" },
+		{ folder: "x" },
+		{ tagIds: ["t"] },
+		{ tags: "tag" },
+		{ dateFrom: "today" },
+		{ dateTo: "today" },
+		{ sort: "name_asc" },
+		{ q: '"phrase"' },
+		{ q: "A OR B" },
+		{ q: "term -excluded" },
+		{ q: "a".repeat(201) },
+	])
+		expect(useCatalogIndex(reader, "u:w:c", "c", { ...query, ...patch })).toBe(
+			false,
+		);
+	expect(useCatalogIndex(reader, "u:w:c", "other", query)).toBe(false);
+	expect(useCatalogIndex(reader, "u:w:c", undefined, query)).toBe(false);
+	expect(useCatalogIndex(reader, "another:w:c", "c", query)).toBe(false);
+	expect(useCatalogIndex(reader, undefined, "c", query)).toBe(false);
 });

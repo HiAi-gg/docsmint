@@ -200,10 +200,9 @@ export async function searchDocuments(
 	const scopedCategory = ctx.resourceScope?.kind === "category";
 	const requestedCrossLanguage =
 		scopedCategory && request.crossLanguageExpansion === true;
-	const localExpansion =
-		request.catalogLookup && requestedCrossLanguage
-			? localCatalogExpansion(plan)
-			: null;
+	const localExpansion = request.catalogLookup
+		? localCatalogExpansion(plan)
+		: null;
 	// For Latin-script queries, look for strong direct matches before paying for
 	// translation. Unknown terms (including Latin-script languages) still expand.
 	const deferExpansion = Boolean(

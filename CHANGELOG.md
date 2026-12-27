@@ -1,5 +1,9 @@
 # Changelog
 
+## [2.2.17] - 2026-12-27
+
+- Serve plain default searches through the configured category index and reuse the local multilingual glossary.
+
 ## [2.2.16] - 2026-12-27
 
 - Reuse the selected embedding model across document batches and detect conflicting concurrent results before storing them.
