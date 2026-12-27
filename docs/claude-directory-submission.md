@@ -40,9 +40,9 @@ Use the DocsMint publisher name and `hi@docsmint.com` as the review contact. Use
 - Repository: https://github.com/HiAi-gg/docsmint
 - Plugin folder: `plugins/claude/docsmint`
 - Marketplace catalog: `.claude-plugin/marketplace.json` at the repository root (Claude Code install: `/plugin install docsmint --marketplace HiAi-gg/docsmint`)
-- Tracked ref: `main` (release tag: `docsmint--v1.0.1`).
+- Tracked ref: `main` (release tag: `docsmint--v1.0.2`).
 - Listing description: the plugin README. Short description, version, and explicit `privacyPolicyUrl` come from `.claude-plugin/plugin.json`.
-- Icon: bundled 8-bit 512×512 PNG at `plugins/claude/docsmint/.claude-plugin/icon.png` (derived from `docsmint-dark-512.png`). Anthropic captures the listing icon only on the first save or submission in the developer portal; updates require replacing it on the Listing tab and pass icon review separately.
+- Icon: bundled 512×512 PNG at `plugins/claude/docsmint/.claude-plugin/icon.png` kept byte-identical to `v1.0.0` so automated Directory policy updates pass. Anthropic captures the bundled icon only on the first submission; update the public listing icon through the portal's Listing → Icon → Replace control instead of changing the file in git.
 - Components: one workspace skill and the same remote HTTPS MCP endpoint as the separate connector listing.
 - No bundled binaries, scripts, dependency installers, static credentials, or local execution.
 - Validate the intended commit in the portal. Review the listing preview, data handling declarations and update settings before sending. Pair the two listings in the same Claude organization.

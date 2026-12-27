@@ -37,6 +37,7 @@ describe('DocsMint MCP tool definitions', () => {
       expect(tool.description?.length, tool.name).toBeGreaterThan(45);
       expect(tool.outputSchema, tool.name).toBeDefined();
       expect(tool.annotations).toMatchObject({
+        title: toolTitles[tool.name as keyof typeof toolTitles],
         readOnlyHint: readOnly.has(tool.name),
         destructiveHint: destructive.has(tool.name),
         openWorldHint: false,
