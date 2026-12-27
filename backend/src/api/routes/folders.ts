@@ -13,13 +13,10 @@ import { verifiedClientIp } from "../../lib/client-ip";
 import {
 	canAccessContent,
 	effectiveDocumentCategoryCondition,
-	effectiveDocumentCategorySql,
-	effectiveFolderCategoryCondition,
 	isAuthorizedCategory,
 	resolveContentAccess,
 	resolveFolderEffectiveCategory,
 	tenantOwnerCondition,
-	tenantOwnerSql,
 } from "../../lib/content-access";
 import { invalidateDocListCache } from "../../lib/doc-cache";
 import {
@@ -27,6 +24,7 @@ import {
 	documentCreateWorkspaceIdentity,
 } from "../../lib/document-create-idempotency";
 import { nextAvailableFolderName } from "../../lib/folder-name";
+import { folderTotals } from "../../lib/folder-totals";
 import { logger } from "../../lib/logger";
 import {
 	dispatchMetadataReembedOutbox,
@@ -86,48 +84,18 @@ export const folderRoutes = new Elysia({ prefix: "/api/folders" })
 						order: folders.order,
 						createdAt: folders.createdAt,
 						updatedAt: folders.updatedAt,
-						documentCount: sql<number>`(
-							WITH RECURSIVE sub_folders AS (
-								SELECT id FROM folders f2 WHERE f2.id = "folders"."id" AND ${tenantOwnerSql("f2", ctx)}
-								UNION ALL
-								SELECT f.id FROM folders f
-								JOIN sub_folders sf ON f.parent_id = sf.id
-								WHERE ${tenantOwnerSql("f", ctx)}
-							)
-							SELECT COUNT(*)::int
-							FROM documents d
-							WHERE d.folder_id IN (SELECT id FROM sub_folders)
-								AND ${tenantOwnerSql("d", ctx)}
-								AND d.deleted_at IS NULL
-								${access.restricted && access.categoryId ? sql`AND ${effectiveDocumentCategorySql("d", ctx, access.categoryId)}` : sql``}
-						)`,
-						subfolderCount: sql<number>`(
-							WITH RECURSIVE sub_folders AS (
-								SELECT id FROM folders f2 WHERE f2.parent_id = "folders"."id" AND ${tenantOwnerSql("f2", ctx)}
-								UNION ALL
-								SELECT f.id FROM folders f
-								JOIN sub_folders sf ON f.parent_id = sf.id
-								WHERE ${tenantOwnerSql("f", ctx)}
-							)
-							SELECT COUNT(*)::int FROM sub_folders
-						)`,
+						documentCount: sql<number>`folder_totals.docs`,
+						subfolderCount: sql<number>`folder_totals.children`,
 					})
 					.from(folders)
+					.innerJoin(
+						folderTotals(access),
+						sql`folder_totals.root = ${folders.id}`,
+					)
 					.where(
 						and(
 							eq(folders.id, params.id),
 							tenantOwnerCondition(folders.ownerId, folders.workspaceId, ctx),
-							...(access.restricted
-								? [
-										access.categoryId
-											? effectiveFolderCategoryCondition(
-													folders.id,
-													ctx,
-													access.categoryId,
-												)
-											: sql`false`,
-									]
-								: []),
 						),
 					)
 					.limit(1);
@@ -145,48 +113,18 @@ export const folderRoutes = new Elysia({ prefix: "/api/folders" })
 						order: folders.order,
 						createdAt: folders.createdAt,
 						updatedAt: folders.updatedAt,
-						documentCount: sql<number>`(
-							WITH RECURSIVE sub_folders AS (
-								SELECT id FROM folders f2 WHERE f2.id = "folders"."id" AND ${tenantOwnerSql("f2", ctx)}
-								UNION ALL
-								SELECT f.id FROM folders f
-								JOIN sub_folders sf ON f.parent_id = sf.id
-								WHERE ${tenantOwnerSql("f", ctx)}
-							)
-							SELECT COUNT(*)::int
-							FROM documents d
-							WHERE d.folder_id IN (SELECT id FROM sub_folders)
-								AND ${tenantOwnerSql("d", ctx)}
-								AND d.deleted_at IS NULL
-								${access.restricted && access.categoryId ? sql`AND ${effectiveDocumentCategorySql("d", ctx, access.categoryId)}` : sql``}
-						)`,
-						subfolderCount: sql<number>`(
-							WITH RECURSIVE sub_folders AS (
-								SELECT id FROM folders f2 WHERE f2.parent_id = "folders"."id" AND ${tenantOwnerSql("f2", ctx)}
-								UNION ALL
-								SELECT f.id FROM folders f
-								JOIN sub_folders sf ON f.parent_id = sf.id
-								WHERE ${tenantOwnerSql("f", ctx)}
-							)
-							SELECT COUNT(*)::int FROM sub_folders
-						)`,
+						documentCount: sql<number>`folder_totals.docs`,
+						subfolderCount: sql<number>`folder_totals.children`,
 					})
 					.from(folders)
+					.innerJoin(
+						folderTotals(access),
+						sql`folder_totals.root = ${folders.id}`,
+					)
 					.where(
 						and(
 							eq(folders.parentId, params.id),
 							tenantOwnerCondition(folders.ownerId, folders.workspaceId, ctx),
-							...(access.restricted
-								? [
-										access.categoryId
-											? effectiveFolderCategoryCondition(
-													folders.id,
-													ctx,
-													access.categoryId,
-												)
-											: sql`false`,
-									]
-								: []),
 						),
 					)
 					.orderBy(folders.order, folders.name);
@@ -267,17 +205,6 @@ export const folderRoutes = new Elysia({ prefix: "/api/folders" })
 			const conditions = [
 				tenantOwnerCondition(folders.ownerId, folders.workspaceId, ctx),
 			];
-			if (access.restricted) {
-				conditions.push(
-					access.categoryId
-						? effectiveFolderCategoryCondition(
-								folders.id,
-								ctx,
-								access.categoryId,
-							)
-						: sql`false`,
-				);
-			}
 			if (query.all === "true") {
 				// Don't filter by parentId, get all folders flat!
 			} else if (query.parentId) {
@@ -296,33 +223,14 @@ export const folderRoutes = new Elysia({ prefix: "/api/folders" })
 						order: folders.order,
 						createdAt: folders.createdAt,
 						updatedAt: folders.updatedAt,
-						documentCount: sql<number>`(
-							WITH RECURSIVE sub_folders AS (
-								SELECT id FROM folders f2 WHERE f2.id = "folders"."id" AND ${tenantOwnerSql("f2", ctx)}
-								UNION ALL
-								SELECT f.id FROM folders f
-								JOIN sub_folders sf ON f.parent_id = sf.id
-								WHERE ${tenantOwnerSql("f", ctx)}
-							)
-							SELECT COUNT(*)::int
-							FROM documents d
-							WHERE d.folder_id IN (SELECT id FROM sub_folders)
-								AND ${tenantOwnerSql("d", ctx)}
-								AND d.deleted_at IS NULL
-								${access.restricted && access.categoryId ? sql`AND ${effectiveDocumentCategorySql("d", ctx, access.categoryId)}` : sql``}
-						)`,
-						subfolderCount: sql<number>`(
-							WITH RECURSIVE sub_folders AS (
-								SELECT id FROM folders f2 WHERE f2.parent_id = "folders"."id" AND ${tenantOwnerSql("f2", ctx)}
-								UNION ALL
-								SELECT f.id FROM folders f
-								JOIN sub_folders sf ON f.parent_id = sf.id
-								WHERE ${tenantOwnerSql("f", ctx)}
-							)
-							SELECT COUNT(*)::int FROM sub_folders
-						)`,
+						documentCount: sql<number>`folder_totals.docs`,
+						subfolderCount: sql<number>`folder_totals.children`,
 					})
 					.from(folders)
+					.innerJoin(
+						folderTotals(access),
+						sql`folder_totals.root = ${folders.id}`,
+					)
 					.where(and(...conditions))
 					.orderBy(folders.order, folders.name);
 			});

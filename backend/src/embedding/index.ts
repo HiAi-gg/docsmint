@@ -7,6 +7,7 @@ import { config } from "../lib/config";
 import { logger } from "../lib/logger";
 import { incrementCounter, METRIC_NAMES, recordDuration } from "../lib/metrics";
 import { chunkText } from "./chunker";
+import { EmbeddingCooldown } from "./providers/cooldown";
 import { getOpenAICompatibleEmbedding } from "./providers/openai-compatible";
 import {
 	EmbeddingBatchError,
@@ -25,7 +26,7 @@ function providerApiKey(baseUrl: string, explicitKey?: string): string {
 	// Only OpenRouter may inherit the shared public-profile credential. This
 	// prevents accidentally forwarding it to Ollama or another local/custom
 	// OpenAI-compatible endpoint when the base URL is overridden.
-	if (!/openrouter\.ai/i.test(baseUrl)) return "";
+	if (new URL(baseUrl).origin !== "https://openrouter.ai") return "";
 
 	const openRouterKey = config.OPENROUTER_API_KEY?.trim();
 	if (!openRouterKey) {
@@ -140,6 +141,7 @@ async function getEmbeddingInner(text: string): Promise<EmbeddingResult> {
 		fallbackError?: string;
 		fallback2Error?: string;
 	} = {};
+	let retryAfterMs: number | undefined;
 	let finalCode: EmbeddingFailureCode = "provider_error";
 
 	for (const provider of providers) {
@@ -149,7 +151,9 @@ async function getEmbeddingInner(text: string): Promise<EmbeddingResult> {
 				provider.baseUrl,
 				providerApiKey(provider.baseUrl, provider.apiKey),
 				provider.model,
-				config.EMBEDDING_TIMEOUT_MS,
+				providers.length > 1
+					? Math.min(config.EMBEDDING_TIMEOUT_MS, 8000)
+					: config.EMBEDDING_TIMEOUT_MS,
 			);
 			const validation = validateEmbeddingVector(vector);
 			if (!validation.ok) {
@@ -190,8 +194,16 @@ async function getEmbeddingInner(text: string): Promise<EmbeddingResult> {
 		} catch (err) {
 			finalCode = failureCodeFromError(err);
 			assignProviderError(provider.provider, safeErrorMessage(err), errors);
+			if (err instanceof EmbeddingCooldown) {
+				retryAfterMs = Math.min(retryAfterMs ?? Infinity, err.retryAfterMs);
+				if (err.suppressed) continue;
+			}
 			logger.warn(
-				{ err, model: provider.model, provider: provider.provider },
+				{
+					reason: safeErrorMessage(err),
+					model: provider.model,
+					provider: provider.provider,
+				},
 				"Embedding provider failed, trying next configured provider",
 			);
 		}
@@ -202,6 +214,7 @@ async function getEmbeddingInner(text: string): Promise<EmbeddingResult> {
 		ok: false,
 		code: finalCode,
 		...errors,
+		...(retryAfterMs ? { retryAfterMs } : {}),
 	};
 }
 

@@ -65,3 +65,48 @@ describe("OpenAI-compatible embedding provider dimensions", () => {
 		);
 	});
 });
+
+test("exhausted key pauses both models without logging provider text, independent key still works", async () => {
+	let calls = 0;
+	globalThis.fetch = (async () =>
+		++calls === 1
+			? new Response(
+					'{"error":{"message":"API key limit exceeded: do-not-log"}}',
+					{ status: 403 },
+				)
+			: embeddingResponse(Array(1024).fill(1))) as unknown as typeof fetch;
+	const embed = (key: string, model: string) =>
+		getOpenAICompatibleEmbedding(
+			"test",
+			"https://quota.example/v1",
+			key,
+			model,
+			500,
+		);
+	await expect(embed("a", "primary")).rejects.toThrow(
+		/^Embedding provider HTTP 403, retry in \d+ms$/,
+	);
+	await expect(embed("a", "fallback")).rejects.toThrow("HTTP 403");
+	expect(calls).toBe(1);
+	expect(await embed("b", "fallback")).toHaveLength(1024);
+	expect(calls).toBe(2);
+});
+test("temporary provider overload respects Retry-After and permits other models", async () => {
+	let calls = 0;
+	globalThis.fetch = (async () =>
+		++calls === 1
+			? new Response("busy", { status: 429, headers: { "retry-after": "4" } })
+			: embeddingResponse(Array(1024).fill(1))) as unknown as typeof fetch;
+	const embed = (model: string) =>
+		getOpenAICompatibleEmbedding(
+			"test",
+			"https://busy.example/v1",
+			"a",
+			model,
+			500,
+		);
+	await expect(embed("primary")).rejects.toThrow("4000ms");
+	await expect(embed("primary")).rejects.toThrow("HTTP 429");
+	expect(await embed("fallback")).toHaveLength(1024);
+	expect(calls).toBe(2);
+});

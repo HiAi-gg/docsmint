@@ -37,12 +37,12 @@ function configureEmbeddingProviders(options: {
 }) {
 	Object.assign(config, {
 		EMBEDDING_BASE_URL: options.primary ? "https://primary.test/v1" : undefined,
-		EMBEDDING_API_KEY: "test-key",
+		EMBEDDING_API_KEY: crypto.randomUUID(),
 		EMBEDDING_MODEL: options.primary ? "primary-model" : undefined,
 		EMBEDDING_FALLBACK_BASE_URL: options.fallback
 			? "https://fallback.test/v1"
 			: undefined,
-		EMBEDDING_FALLBACK_API_KEY: "fallback-key",
+		EMBEDDING_FALLBACK_API_KEY: crypto.randomUUID(),
 		EMBEDDING_FALLBACK_MODEL: options.fallback ? "fallback-model" : undefined,
 		EMBEDDING_FALLBACK_2_BASE_URL: options.fallback2
 			? "https://fallback2.test/v1"

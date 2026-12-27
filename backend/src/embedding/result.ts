@@ -19,6 +19,7 @@ export type EmbeddingResult =
 	| {
 			ok: false;
 			code: EmbeddingFailureCode;
+			retryAfterMs?: number;
 			primaryError?: string;
 			fallbackError?: string;
 			fallback2Error?: string;

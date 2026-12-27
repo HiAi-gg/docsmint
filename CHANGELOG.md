@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.2.15] - 2026-12-27
+
+- Calculate scoped folder counts in bulk.
+- Back off embedding batches when providers are overloaded or the shared credential is exhausted.
+
 ## [2.2.14] - 2026-12-26
 
 - Bound category scope probes and revalidate ranked results.
