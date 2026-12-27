@@ -1,7 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { PgDialect } from "drizzle-orm/pg-core";
 import type { EmbeddingResult } from "../embedding/result";
-import { retrieveFastChannels } from "../search/retrievers";
+import {
+	retrieveFastChannels,
+	shouldCapVectorStatement,
+} from "../search/retrievers";
 import type { QueryPlan, SearchChannel } from "../search/types";
 
 const OWNER_ID = "00000000-0000-4000-8000-000000000001";
@@ -423,4 +426,19 @@ describe("owner-scoped retrieval channels", () => {
 			results.find((result) => result.channel === "vector")?.errorCode,
 		).toBe("provider_error");
 	});
+});
+
+test("vector SQL limits respect stricter PostgreSQL timeouts", () => {
+	for (const setting of ["0", "0ms", "1501ms", "2s", "1min", "1h", "1d"])
+		expect(shouldCapVectorStatement(setting)).toBe(true);
+	for (const setting of [
+		undefined,
+		"unknown",
+		"1ms",
+		"500ms",
+		"1s",
+		"1499ms",
+		"1500ms",
+	])
+		expect(shouldCapVectorStatement(setting)).toBe(false);
 });
