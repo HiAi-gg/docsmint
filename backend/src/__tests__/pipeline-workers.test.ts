@@ -470,6 +470,44 @@ describe("embed pipeline worker", () => {
 		return { deps, order, activationContexts };
 	}
 
+	test("retry uses the existing model before storing or completing a later batch", async () => {
+		const { deps } = harness();
+		const load = deps.loadDocument;
+		deps.loadDocument = async (job) => ({
+			...(await load(job))!,
+			candidateModel: "model",
+		});
+		const provider = deps.getEmbedding;
+		let attempts = 0,
+			stores = 0;
+		deps.getEmbedding = async (text, requiredModel) => {
+			expect(requiredModel).toBe("model");
+			const result = await provider(text);
+			if (!result.ok) throw Error("fixture");
+			return ++attempts === 1
+				? { ...result, model: "other", profile: "other:1024:v1" }
+				: result;
+		};
+		deps.storeBatch = async () => {
+			stores++;
+			return "stored";
+		};
+		const job = {
+			data: {
+				...base,
+				stage: "embed" as const,
+				batchIndex: 1,
+				totalBatches: 2,
+				chunkIndexes: [0],
+			},
+		};
+		await expect(processEmbedJob(job, deps)).rejects.toThrow(
+			"mixed_embedding_profile",
+		);
+		expect(stores).toBe(0);
+		await processEmbedJob(job, deps);
+		expect(stores).toBe(1);
+	});
 	test("exhausted providers defer the batch before storage and allow replay", async () => {
 		const { deps, order } = harness();
 		const data: EmbedBatchJob = {

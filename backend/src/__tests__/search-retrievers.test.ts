@@ -378,6 +378,32 @@ describe("owner-scoped retrieval channels", () => {
 		expect(vectorSql).not.toContain("row_number()");
 	});
 
+	test("preserves lexical matches when PostgreSQL cancels the vector scan", async () => {
+		const results = await retrieveFastChannels(
+			{ userId: OWNER_ID, role: "user" },
+			plan,
+			{
+				queryEmbedding: embedding,
+				execute: async (channel) => {
+					if (channel === "vector") {
+						throw Object.assign(new Error("statement timeout"), {
+							code: "57014",
+						});
+					}
+					return channel === "fts"
+						? [{ document_id: "match", owner_id: OWNER_ID, score: 0.9 }]
+						: [];
+				},
+			},
+		);
+		expect(
+			results.find((r) => r.channel === "fts")?.candidates[0]?.documentId,
+		).toBe("match");
+		expect(results.find((r) => r.channel === "vector")?.errorCode).toBe(
+			"query_failed",
+		);
+	});
+
 	test("returns vector provider failures without failing lexical channels", async () => {
 		const results = await retrieveFastChannels(
 			{ userId: OWNER_ID, role: "user" },

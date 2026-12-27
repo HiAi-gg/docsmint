@@ -27,10 +27,11 @@ export interface EmbedWorkerDependencies {
 		embeddingContextHash?: string;
 		metadataPreamble?: string;
 		candidateChunkIndexes?: number[];
+		candidateModel?: string;
 		batchStatus?: "processing" | "ready";
 		profile?: { model: string; profile: string; dimensions: number };
 	} | null>;
-	getEmbedding(text: string): Promise<EmbeddingResult>;
+	getEmbedding(text: string, requiredModel?: string): Promise<EmbeddingResult>;
 	markStale(job: EmbedBatchJob, errorCode: string): Promise<void>;
 	storeBatch(input: {
 		job: EmbedBatchJob;
@@ -123,7 +124,10 @@ export async function processEmbedJob(
 						const providerText = document.metadataPreamble
 							? `${document.metadataPreamble}\n\n${chunk.text}`
 							: chunk.text;
-						const result = await deps.getEmbedding(providerText);
+						const result = await deps.getEmbedding(
+							providerText,
+							document.candidateModel,
+						);
 						if (!result.ok && result.retryAfterMs)
 							throw new EmbedQueuePause(result.retryAfterMs);
 						if (!result.ok) throw new Error(`embedding_${result.code}`);
@@ -142,6 +146,8 @@ export async function processEmbedJob(
 	if (
 		results.some(
 			({ result }) =>
+				(document.candidateModel !== undefined &&
+					result.model !== document.candidateModel) ||
 				result.model !== profile.model ||
 				result.profile !== profile.profile ||
 				result.dimensions !== profile.dimensions,
