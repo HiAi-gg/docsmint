@@ -389,13 +389,24 @@ describe.skipIf(!databaseUrl)(
 					return originalAddBulk(jobs);
 				};
 				helperTask = reembedDocsInFolder(folderId, ownerId);
+				// Setup latency is not the invariant. Hold addBulk open, then probe
+				// the actual advisory lock without waiting for it to be released.
+				const deadline = AbortSignal.timeout(15000);
 				await Promise.race([
 					enqueueEntered.promise,
-					Bun.sleep(2_000).then(() => {
-						throw new Error(
-							"re-embed helper did not reach BullMQ bulk enqueue",
-						);
+					helperTask.then(() => {
+						throw new Error("re-embed helper exited before bulk enqueue");
 					}),
+					new Promise<never>((_, reject) =>
+						deadline.addEventListener(
+							"abort",
+							() =>
+								reject(
+									new Error("bulk enqueue not reached before fixture deadline"),
+								),
+							{ once: true },
+						),
+					),
 				]);
 
 				const key = tenantTopologyLockKey({
