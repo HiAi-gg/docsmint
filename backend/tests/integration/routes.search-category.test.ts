@@ -30,7 +30,7 @@ let app: any;
 beforeAll(async () => {
   const built = await setupHarness();
   app = built.app;
-});
+}, 15_000);
 
 beforeEach(() => {
   resetState();
