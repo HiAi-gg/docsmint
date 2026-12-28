@@ -262,6 +262,14 @@ async function runFlow(
 			"Create account",
 		]);
 		await waitForUrl(session, (url) => url === `${baseUrl}/`, "dashboard");
+		// The SPA can change the URL before the workspace dashboard mounts.
+		// Wait on the same accessible name used below. Never retry a create.
+		await waitForBrowserCondition(
+			session,
+			`document.querySelector('button[aria-label="New Document"]:not(:disabled)')`,
+			"dashboard New Document button",
+		);
+
 
 		if (mode === "mobile") {
 			await browser(session, [
