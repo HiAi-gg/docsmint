@@ -36,7 +36,7 @@ import {
 	refreshDocs,
 } from "#lib/stores/tag-store.svelte.js";
 import { copyToClipboard } from "#lib/utils/clipboard.js";
-import { cn } from "#lib/utils.js";
+import { cn, formatRelativeTime } from "#lib/utils.js";
 
 const request = getDocsmintRequestAdapter();
 const share = getDocsmintShareAdapter();
@@ -272,7 +272,7 @@ async function confirmDelete() {
         <FileText class="size-4 shrink-0 text-muted-foreground" />
         <div class="min-w-0 flex-1">
           <p class="truncate min-w-0">{doc.title}</p>
-          <p class="text-xs text-muted-foreground">{doc.updatedAt}</p>
+          <p class="text-xs text-muted-foreground">{formatRelativeTime(doc.updatedAt)}</p>
         </div>
       </a>
       <button
