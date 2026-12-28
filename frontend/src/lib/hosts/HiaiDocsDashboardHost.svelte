@@ -917,6 +917,7 @@ const isFolderEmpty = $derived(
             {#each filteredDocuments as doc (doc.id)}
               <DocumentCard
                 document={doc}
+                tags={data.tags}
                 onDelete={handleDeleteDocument}
                 onDuplicate={handleDuplicateDocument}
 				onShare={openShareDialogForDocument}
@@ -990,6 +991,7 @@ const isFolderEmpty = $derived(
             {#each filteredDocuments as doc (doc.id)}
               <DocumentCard
                 document={doc}
+                tags={data.tags}
                 onDelete={handleDeleteDocument}
                 onDuplicate={handleDuplicateDocument}
 				onShare={openShareDialogForDocument}

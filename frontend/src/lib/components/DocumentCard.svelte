@@ -46,13 +46,17 @@ const {
 	onDuplicate,
 	onShare,
 	duplicateBusy = false,
+	tags = [],
 }: {
 	document: Document;
 	onDelete?: (id: string) => void;
 	onDuplicate?: (id: string) => void | Promise<void>;
 	onShare?: (id: string, title: string) => void;
 	duplicateBusy?: boolean;
+	/** Workspace tags used to label the tag IDs stored on the document. */
+	tags?: Array<{ id: string; name: string }>;
 } = $props();
+const tagNames = $derived(new Map(tags.map((tag) => [tag.id, tag.name])));
 const route = getDocsmintRouteAdapter();
 const request = getDocsmintRequestAdapter();
 
@@ -185,7 +189,7 @@ const preview = $derived(
     {#if doc.tags.length > 0}
       <div class="flex flex-wrap gap-1">
         {#each doc.tags.slice(0, 3) as tag (tag)}
-          <Badge variant="secondary" class="text-[10px]">{tag}</Badge>
+          <Badge variant="secondary" class="text-[10px]">{tagNames.get(tag) ?? tag}</Badge>
         {/each}
         {#if doc.tags.length > 3}
           <Badge variant="outline" class="text-[10px]">+{doc.tags.length - 3}</Badge>
