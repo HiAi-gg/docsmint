@@ -1,5 +1,9 @@
 # Changelog
 
+## [2.2.18] - 2026-12-28
+
+- Preserve editor images and pending edits when an attachment is unavailable. Avoid duplicate background downloads.
+
 ## [2.2.17] - 2026-12-27
 
 - Replace the 2.2.16 vector timeout query with separate SHOW and SET LOCAL statements.

@@ -16,10 +16,7 @@ import {
 	unregisterShortcut,
 } from "#lib/stores/keyboard.svelte.js";
 import EditorToolbar from "./EditorToolbar.svelte";
-import {
-	removeUnavailableAttachmentImages,
-	sanitizeEditorContent,
-} from "./editor-content-sanitizer";
+import { sanitizeEditorContent } from "./editor-content-sanitizer";
 import { editorExtensions } from "./editorExtensions";
 import { shouldDeferMarkdownParsing } from "./large-markdown";
 import { markdownToJson } from "./markdown";
@@ -246,23 +243,8 @@ onMount(() => {
 		}
 	});
 
-	// Imported documents may reference attachments that were not copied with
-	// the import. Remove those image nodes after a guarded availability check;
-	// importantly, a 404 is handled as data, not as an exception that can bring
-	// down the ProseMirror transaction pipeline.
-	if (!collaboration?.doc && contentJson) {
-		void removeUnavailableAttachmentImages(contentJson).then(
-			({ content: clean }) => {
-				if (
-					editor &&
-					clean &&
-					JSON.stringify(editor.getJSON()) !== JSON.stringify(clean)
-				) {
-					editor.commands.setContent(clean, { emitUpdate: false });
-				}
-			},
-		);
-	}
+	// Only the renderer loads attachment bytes. A transient failure must never
+	// remove a valid node or replace newer edits with the initial document.
 
 	// Editor-scoped shortcuts. `mod+shift+7` toggles the wysiwyg ↔
 	// markdown view; `mod+shift+e` exports the document. The handlers
