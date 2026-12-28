@@ -2,6 +2,17 @@
 
 Thanks for your interest in contributing!
 
+## Pick a first test
+
+1. Choose an unclaimed [good first issue](https://github.com/HiAi-gg/docsmint/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). Comment with what you plan to check and check for other volunteers before starting. Let others know if you stop.
+2. Work in a fork of the public repository. Use a disposable local environment and synthetic fixtures. You need no access to private code, hosted workspaces, credentials or deployment systems.
+3. Run the command in the issue and reply there using [FEEDBACK.md](FEEDBACK.md). A reproducible failure or a clearly explained blocker is useful. A report alone is welcome.
+4. For a test or fix, open a focused pull request from your fork. Link the issue, include the report and explain what changed. Keep generated files and private logs out of the diff.
+
+Maintainers review changes before approving first-time contributors' fork workflows. Review the exact commit, including scripts, dependencies and workflow changes, before testing it in isolation. Never run untrusted code with deployment secrets. Only maintainers merge changes. They may request revisions or decline a submission. Preserve contributor attribution when merging.
+
+Participation is voluntary and unpaid. An issue, label or assignment offers no employment or payment. You retain authorship and submit your contributions under the existing [Apache License 2.0](LICENSE). Only submit work you have the right to share.
+
 ## Getting Started
 
 1. Fork the repository

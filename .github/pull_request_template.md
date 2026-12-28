@@ -48,6 +48,8 @@ Closes #
 
 ## Testing
 
+For community tests, link your issue and paste a completed [feedback report](https://github.com/HiAi-gg/docsmint/blob/main/FEEDBACK.md). Use synthetic data only.
+
 <!-- Describe how you tested this change. Include commands you ran. -->
 
 ### Local Verification
