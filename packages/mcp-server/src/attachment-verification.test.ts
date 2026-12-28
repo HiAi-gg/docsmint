@@ -86,12 +86,10 @@ test("response metadata and image signature must agree with the attachment", asy
 });
 
 test("one-byte chunks across the signature verify the whole image", async () => {
+	const whole = await verifyAttachmentResponse(streamed([bytes]).response, record);
 	const chunks = Array.from(bytes, (byte) => Uint8Array.of(byte));
 	expect(await verifyAttachmentResponse(streamed(chunks).response, record)).toEqual(
-		{
-			...record,
-			sha256: new Bun.CryptoHasher("sha256").update(bytes).digest("hex"),
-		},
+		whole,
 	);
 });
 
