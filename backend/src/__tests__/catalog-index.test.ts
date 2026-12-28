@@ -48,22 +48,18 @@ test("catalog finds body matches beyond 5000 and supports typo candidates, Unico
 		expect(db.lookup('!!!"', 4)).toEqual([]);
 		expect(db.lookup("information", 4).length).toBeLessThanOrEqual(8);
 
-		// Exact match remains discoverable alongside typo candidates
-		expect(db.lookup("Сантехник", 4)).toContain("a");
-
-		// No IDs repeat in lookup results
-		const typoResults = db.lookup("сантехнег", 4);
-		expect(new Set(typoResults).size).toBe(typoResults.length);
-		expect(new Set(db.lookup("Slack API", 4)).size).toBe(db.lookup("Slack API", 4).length);
-
-		// Repeated queries give stable results
-		const run1 = db.lookup("сантехнег", 4);
-		const run2 = db.lookup("сантехнег", 4);
-		expect(run1).toEqual(run2);
-
-		// Exact title versus one-character typo in same script (Cyrillic)
-		expect(db.lookup("Сантехник", 4)).toContain("a");
-		expect(db.lookup("сантехнег", 4)).toContain("a");
+		// Each near match changes exactly one character in the same script.
+		for (const [title, typo, id] of [
+			["Сантехник", "Сантехнек", "a"],
+			["Automation", "Automatlon", "b"],
+		] as const) {
+			for (const query of [title, typo]) {
+				const results = db.lookup(query, 4);
+				expect(results).toContain(id);
+				expect(new Set(results).size).toBe(results.length);
+				expect(db.lookup(query, 4)).toEqual(results);
+			}
+		}
 	} finally {
 		db.close();
 	}
