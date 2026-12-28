@@ -23,18 +23,47 @@ function parseConfig(source: string): Map<string, string> {
 	);
 }
 
+async function runQuickstart(source: string): Promise<Map<string, string>> {
+	const root = mkdtempSync(join(tmpdir(), "docsmint-quickstart-"));
+	temporaryRoots.push(root);
+	const scriptsDir = join(root, "scripts");
+	const binDir = join(root, "bin");
+	mkdirSync(scriptsDir);
+	mkdirSync(binDir);
+
+	const configPath = join(root, "quickstart-config");
+	writeFileSync(configPath, source);
+
+	const original = await Bun.file(join(import.meta.dir, "quickstart.sh")).text();
+	const executable = original.replace(
+		'ENV_FILE="${ROOT_DIR}/.env"',
+		'ENV_FILE="${DOCSMINT_TEST_CONFIG:?}"',
+	);
+	const scriptPath = join(scriptsDir, "quickstart.sh");
+	writeFileSync(scriptPath, executable);
+	chmodSync(scriptPath, 0o755);
+	const dockerPath = join(binDir, "docker");
+	writeFileSync(dockerPath, "#!/usr/bin/env sh\nexit 0\n");
+	chmodSync(dockerPath, 0o755);
+
+	const result = Bun.spawnSync({
+		cmd: ["bash", scriptPath],
+		env: {
+			...process.env,
+			DOCSMINT_TEST_CONFIG: configPath,
+			PATH: `${binDir}:${process.env.PATH ?? ""}`,
+		},
+		stdout: "pipe",
+		stderr: "pipe",
+	});
+	expect(result.exitCode).toBe(0);
+
+	return parseConfig(readFileSync(configPath, "utf8"));
+}
+
 describe("quickstart provider configuration", () => {
 	test("preserves existing advanced OpenRouter provider overrides", async () => {
-		const root = mkdtempSync(join(tmpdir(), "docsmint-quickstart-"));
-		temporaryRoots.push(root);
-		const scriptsDir = join(root, "scripts");
-		const binDir = join(root, "bin");
-		mkdirSync(scriptsDir);
-		mkdirSync(binDir);
-
-		const configPath = join(root, "quickstart-config");
-		writeFileSync(
-			configPath,
+		const values = await runQuickstart(
 			[
 				"DB_PASSWORD=db-password",
 				"HIAI_APP_PASSWORD=app-password",
@@ -65,32 +94,6 @@ describe("quickstart provider configuration", () => {
 				"SEARCH_EXPANSION_FALLBACK_MODEL=custom-search-fallback",
 			].join("\n"),
 		);
-
-		const original = await Bun.file(join(import.meta.dir, "quickstart.sh")).text();
-		const executable = original.replace(
-			'ENV_FILE="${ROOT_DIR}/.env"',
-			'ENV_FILE="${DOCSMINT_TEST_CONFIG:?}"',
-		);
-		const scriptPath = join(scriptsDir, "quickstart.sh");
-		writeFileSync(scriptPath, executable);
-		chmodSync(scriptPath, 0o755);
-		const dockerPath = join(binDir, "docker");
-		writeFileSync(dockerPath, "#!/usr/bin/env sh\nexit 0\n");
-		chmodSync(dockerPath, 0o755);
-
-		const result = Bun.spawnSync({
-			cmd: ["bash", scriptPath],
-			env: {
-				...process.env,
-				DOCSMINT_TEST_CONFIG: configPath,
-				PATH: `${binDir}:${process.env.PATH ?? ""}`,
-			},
-			stdout: "pipe",
-			stderr: "pipe",
-		});
-		expect(result.exitCode).toBe(0);
-
-		const values = parseConfig(readFileSync(configPath, "utf8"));
 		expect(values.get("EMBEDDING_BASE_URL")).toBe(
 			"https://embedding.example/v1",
 		);
@@ -103,5 +106,41 @@ describe("quickstart provider configuration", () => {
 			"https://search.example/v1",
 		);
 		expect(values.get("SEARCH_EXPANSION_MODEL")).toBe("custom-search-model");
+	});
+
+	test("keeps every provider slot of a new Ollama installation local", async () => {
+		const example = await Bun.file(
+			join(import.meta.dir, "../.env.example"),
+		).text();
+		const values = await runQuickstart(
+			example.replace(/^AI_PROVIDER=.*$/m, "AI_PROVIDER=ollama"),
+		);
+
+		expect(values.get("SEARCH_RERANK_ENABLED")).toBe("false");
+		for (const [prefix, model] of [
+			["EMBEDDING", "bge-m3"],
+			["GRAPH_EXTRACT", "qwen3:8b"],
+			["SEARCH_EXPANSION", "qwen3:8b"],
+		]) {
+			for (const slot of ["", "_FALLBACK", "_FALLBACK_2"]) {
+				expect(values.get(`${prefix}${slot}_BASE_URL`)).toBe(
+					"http://host.docker.internal:11434/v1",
+				);
+				expect(values.get(`${prefix}${slot}_MODEL`)).toBe(model);
+			}
+		}
+	});
+
+	test("keeps the documented models of a new OpenRouter installation", async () => {
+		const example = await Bun.file(
+			join(import.meta.dir, "../.env.example"),
+		).text();
+		const before = parseConfig(example);
+		const values = await runQuickstart(example);
+
+		for (const [key, value] of before)
+			if (/^(EMBEDDING|GRAPH_EXTRACT|SEARCH_).*_(MODEL|BASE_URL)$/.test(key))
+				expect(values.get(key)).toBe(value);
+		expect(values.get("SEARCH_RERANK_ENABLED")).toBe("true");
 	});
 });
