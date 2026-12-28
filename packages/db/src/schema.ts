@@ -247,6 +247,9 @@ export const documents = pgTable(
     index("idx_documents_search_vector_simple").using("gin", table.searchVectorSimple),
     index("documents_embedding_status_idx").on(table.embeddingStatus),
     index("documents_workspace_deleted_at_idx").on(table.workspaceId, table.deletedAt),
+    index("documents_workspace_title_cursor_idx")
+      .on(table.workspaceId, sql`lower(${table.title})`, table.id)
+      .where(sql`${table.deletedAt} is null and ${table.workspaceId} is not null`),
     index("idx_documents_title_trgm").using(
       "gin",
       sql`${table.title} gin_trgm_ops`

@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.2.19] - 2026-12-28
+
+- Resolve category folders once per document list or count query, including cursor pages.
+- Add community regression coverage for multilingual search, duplicate folder names and attachment streams.
+
 ## [2.2.18] - 2026-12-28
 
 - Preserve editor images and pending edits when an attachment is unavailable. Avoid duplicate background downloads.
