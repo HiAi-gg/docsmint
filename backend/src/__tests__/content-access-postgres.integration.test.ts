@@ -106,6 +106,37 @@ test.skipIf(!databaseUrl)(
 					),
 				);
 				expect(candidate).toEqual([1, 3, 7]);
+				// Exercise a page boundary inside a title tie, with an excluded
+				// nested override and a direct document override on either side.
+				const visible = effectiveDocumentCategorySetCondition(
+					sql`d.category_id`,
+					sql`d.folder_id`,
+					ctx,
+					allowed,
+				);
+				const page = async (after: number) => {
+					const query = dialect.sqlToQuery(sql`
+						WITH eligible AS (
+							SELECT d.id, lower(CASE WHEN d.id < 5 THEN 'A' ELSE 'B' END) AS title
+							FROM docs d WHERE d.workspace_id = ${ctx.workspaceId} AND ${visible}
+						)
+						SELECT id, (SELECT count(*)::int FROM eligible) AS total
+						FROM eligible WHERE (title, id) > ('a', ${after}::int)
+						ORDER BY title, id LIMIT 2`);
+					return Array.from(
+						await tx.unsafe(query.sql, query.params as never[]),
+						(row) => [row.id, row.total],
+					);
+				};
+				expect(await page(0)).toEqual([
+					[1, 3],
+					[3, 3],
+				]);
+				expect(await page(1)).toEqual([
+					[3, 3],
+					[7, 3],
+				]);
+				expect(await page(3)).toEqual([[7, 3]]);
 				expect(candidate).toEqual(
 					await select(effectiveDocumentCategorySql("d", ctx, allowed)),
 				);

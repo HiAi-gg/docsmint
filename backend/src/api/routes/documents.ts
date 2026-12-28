@@ -53,6 +53,7 @@ import { config } from "../../lib/config";
 import {
 	canAccessContent,
 	effectiveDocumentCategoryCondition,
+	effectiveDocumentCategorySetCondition,
 	effectiveDocumentCategoryValue,
 	isAuthorizedCategory,
 	resolveContentAccess,
@@ -526,7 +527,7 @@ export const documentRoutes = new Elysia({ prefix: "/api" })
 				if (access.restricted)
 					conditions.push(
 						access.categoryId
-							? effectiveDocumentCategoryCondition(
+							? effectiveDocumentCategorySetCondition(
 									documents.categoryId,
 									documents.folderId,
 									ctx,
@@ -679,7 +680,7 @@ export const documentRoutes = new Elysia({ prefix: "/api" })
 			isNull(documents.deletedAt),
 			...(effectiveCategoryId
 				? [
-						effectiveDocumentCategoryCondition(
+						effectiveDocumentCategorySetCondition(
 							documents.categoryId,
 							documents.folderId,
 							ctx,
@@ -713,6 +714,14 @@ export const documentRoutes = new Elysia({ prefix: "/api" })
 					and(eq(dateColumn, cursorDate), idAfter),
 				);
 				if (cursorCondition) conditions.push(cursorCondition);
+			} else if (sortBy === "title" && cursor.value !== null) {
+				// Both keys are non-null. Seek directly to the next pair, including
+				// within runs of duplicate titles, in either index scan direction.
+				conditions.push(
+					sortOrder === "asc"
+						? sql`(${sortValue}, ${documents.id}) > (${cursor.value}, ${cursor.id}::uuid)`
+						: sql`(${sortValue}, ${documents.id}) < (${cursor.value}, ${cursor.id}::uuid)`,
+				);
 			} else if (cursor.value === null) {
 				const cursorCondition = and(isNull(sortValue), idAfter);
 				if (cursorCondition) conditions.push(cursorCondition);
@@ -734,6 +743,13 @@ export const documentRoutes = new Elysia({ prefix: "/api" })
 			const joinedSort = sortBy === "category" || sortBy === "folder";
 			const [countResult, rows] = await withTenant(ctx, (tx) => {
 				const projection = {
+					...(sortBy === "title"
+						? {
+								cursorTitle: sql<string>`lower(${documents.title})`.as(
+									"cursor_title",
+								),
+							}
+						: {}),
 					id: documents.id,
 					title: documents.title,
 					content: sql<string>`LEFT(${documents.content}, 200)`.as("content"),
@@ -753,7 +769,9 @@ export const documentRoutes = new Elysia({ prefix: "/api" })
 				const order = [
 					sortOrder === "asc"
 						? sql`${sortValue} asc nulls last`
-						: sql`${sortValue} desc nulls last`,
+						: sortBy === "title"
+							? sql`${sortValue} desc`
+							: sql`${sortValue} desc nulls last`,
 					sortOrder === "asc" ? asc(documents.id) : desc(documents.id),
 				] as const;
 				const selected = tx
@@ -787,11 +805,14 @@ export const documentRoutes = new Elysia({ prefix: "/api" })
 				]);
 			});
 			const hasMore = rows.length > limit;
-			const page = rows.slice(0, limit);
+			const cursorTitle = rows[Math.min(limit, rows.length) - 1]?.cursorTitle;
+			const page = rows
+				.slice(0, limit)
+				.map(({ cursorTitle: _, ...row }) => row);
 			const last = page.at(-1);
 			const lastValue = last
 				? sortBy === "title"
-					? last.title.toLocaleLowerCase()
+					? (cursorTitle ?? last.title.toLocaleLowerCase())
 					: sortBy === "category"
 						? (("categoryName" in last
 								? (last.categoryName as string | null)
