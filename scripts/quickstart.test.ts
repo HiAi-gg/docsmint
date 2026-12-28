@@ -61,6 +61,8 @@ async function runQuickstart(source: string): Promise<Map<string, string>> {
 	return parseConfig(readFileSync(configPath, "utf8"));
 }
 
+// These are subprocess integrations. Cold process launches and file rewrites
+// on shared runners can exceed the five-second in-process test deadline.
 describe("quickstart provider configuration", () => {
 	test("preserves existing advanced OpenRouter provider overrides", async () => {
 		const values = await runQuickstart(
@@ -106,7 +108,7 @@ describe("quickstart provider configuration", () => {
 			"https://search.example/v1",
 		);
 		expect(values.get("SEARCH_EXPANSION_MODEL")).toBe("custom-search-model");
-	});
+	}, 30_000);
 
 	test("keeps every provider slot of a new Ollama installation local", async () => {
 		const example = await Bun.file(
@@ -129,7 +131,7 @@ describe("quickstart provider configuration", () => {
 				expect(values.get(`${prefix}${slot}_MODEL`)).toBe(model);
 			}
 		}
-	});
+	}, 30_000);
 
 	test("keeps the documented models of a new OpenRouter installation", async () => {
 		const example = await Bun.file(
@@ -142,5 +144,5 @@ describe("quickstart provider configuration", () => {
 			if (/^(EMBEDDING|GRAPH_EXTRACT|SEARCH_).*_(MODEL|BASE_URL)$/.test(key))
 				expect(values.get(key)).toBe(value);
 		expect(values.get("SEARCH_RERANK_ENABLED")).toBe("true");
-	});
+	}, 30_000);
 });
