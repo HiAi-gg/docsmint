@@ -2,11 +2,14 @@
 
 Try [managed DocsMint](https://docsmint.com), or start with the
 [project README](../README.md#quickstart) to self-host. These guides cover the
-1.0.2 release and its public interfaces.
+current release and its public interfaces.
 
 ## Use DocsMint
 
 - [Usage](USAGE.md) — documents, categories, imports, and keyboard shortcuts
+- [Demo workspace](../examples/demo-workspace/README.md) — sample documents for a new installation
+- [Self-hosted MCP over HTTP](SELF_HOSTED_MCP.md) — domains, browser origins, and transport details
+- [Image automation for Skills](skills-image-automation.md) — reliable editorial image batches
 - [Roadmap](ROADMAP.md) — maintenance priorities, OSS boundary, and product direction
 - [API](API.md) — REST API, authentication, and scoped API keys
 - [OpenAPI specification](openapi.json) — machine-readable HTTP contract
@@ -16,6 +19,7 @@ Try [managed DocsMint](https://docsmint.com), or start with the
 - [Deployment](DEPLOYMENT.md) — configuration, Docker, providers, queues, and
   production operations
 - [Architecture](ARCHITECTURE.md) — services, persistence, search, and security
+- [WebP attachment storage](attachment-webp.md)
 - [Releasing](RELEASING.md) — evergreen maintainer release flow
 
 ## Extend DocsMint
