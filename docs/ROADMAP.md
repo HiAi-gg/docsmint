@@ -31,6 +31,12 @@ Maintain the same tenant and category permissions across editing, search,
 sharing, attachments, and integrations. Fix authorization gaps without
 requiring a redesign of existing deployments.
 
+### Reach more devices and AI clients
+
+Bring DocsMint to mobile apps and to the plugin directories of more AI providers.
+The installable web application remains a complete way to work on computers and
+phones.
+
 ### Keep retrieval accurate and recoverable
 
 Protect document identity through reranking and preserve authorized graph
