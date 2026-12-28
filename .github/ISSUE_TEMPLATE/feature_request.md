@@ -1,6 +1,6 @@
 ---
 name: Feature Request
-about: Suggest a new feature or enhancement for hiai-docs
+about: Suggest a new feature or enhancement for DocsMint
 title: "[FEATURE] "
 labels: ["enhancement", "needs-triage"]
 assignees: []

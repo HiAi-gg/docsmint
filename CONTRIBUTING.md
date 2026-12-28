@@ -159,7 +159,7 @@ HIAI_DOCS_API_KEY='your-global-or-category-key' \
 bun run packages/mcp-server/src/index.ts
 ```
 
-The server is in `packages/mcp-server/` and exposes the same 17 document-manager
+The server is in `packages/mcp-server/` and exposes the document-manager
 tools documented in [packages/mcp-server/README.md](packages/mcp-server/README.md).
 
 ### What NOT to add to core
@@ -172,13 +172,13 @@ The following are intentionally outside the DocsMint core:
 - Domain-specific document schemas (extend via the API, not the Drizzle schema)
 - Features that require new env vars not related to the core knowledge-base use case
 
-If you are unsure, open a GitHub Discussion before writing code.
+If you are unsure, open an issue before writing code.
 
 ---
 
 ## Questions?
 
-Open an issue or start a discussion on GitHub.
+Open an issue on GitHub.
 
 ### DocsMint build hosts
 

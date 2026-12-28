@@ -1,8 +1,7 @@
 # Roadmap
 
 DocsMint is an open-source knowledge workspace for people, applications, and
-AI agents. The 0.8.3 release strengthens existing editing, authorization,
-sharing, and SDK behavior without a schema migration. See the
+AI agents. See the
 [changelog](../CHANGELOG.md) for shipped changes and the
 [project README](../README.md) to try the managed service or self-host.
 
@@ -54,7 +53,7 @@ preserving operator control over secrets, data, and infrastructure.
 ## Compatibility and scope
 
 The frozen 0.5.0 HTTP and package contract remains the compatibility baseline
-for the 0.8.x line. Removing exports or changing assertion fields requires an
+for later releases. Removing exports or changing assertion fields requires an
 explicit compatibility decision. Security fixes may tighten authorization
 where previous behavior allowed operations beyond a caller's grant.
 

@@ -131,7 +131,7 @@ uses DocsMint Cloud at `https://docsmint.com/mcp` and is a separate listing.
 
 ### Tools
 
-DocsMint exposes 22 MCP tools. The former 31 operations are still available;
+DocsMint exposes 24 MCP tools. The former 31 operations are still available;
 grouped tools require an explicit `mode`, `view`, `kind`, or `action` so an agent
 cannot confuse browsing with search, restoring a version with restoring trash,
 or a reversible delete with permanent purge. No second or legacy tool catalog is

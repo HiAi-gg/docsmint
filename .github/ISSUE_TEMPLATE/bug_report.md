@@ -1,6 +1,6 @@
 ---
 name: Bug Report
-about: Report a bug in hiai-docs to help us improve
+about: Report a bug in DocsMint to help us improve
 title: "[BUG] "
 labels: ["bug", "needs-triage"]
 assignees: []
@@ -29,7 +29,7 @@ assignees: []
 
 | Field | Value |
 |-------|-------|
-| hiai-docs version | <!-- e.g. v0.1.0, commit SHA, or `main` --> |
+| DocsMint version | <!-- e.g. v2.2.19, commit SHA, or `main` --> |
 | Deployment | <!-- Docker / local dev / other --> |
 | Backend (Elysia) | <!-- version or commit --> |
 | Frontend (SvelteKit) | <!-- version or commit --> |
