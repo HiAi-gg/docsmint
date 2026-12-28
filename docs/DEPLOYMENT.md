@@ -45,7 +45,11 @@ OLLAMA_PORT=11434
 ```
 
 The quick-start profile configures the corresponding embedding, extraction,
-expansion, and rerank endpoints. Advanced deployments may override the
+expansion, and rerank endpoints. With Ollama every provider slot, including the
+fallbacks, points at the local instance and reranking is off, because Ollama has
+no rerank endpoint. An installation set up with Ollama on an earlier version may
+still list `https://openrouter.ai` fallbacks in `.env`: run the quickstart again
+to replace the default ones. Advanced deployments may override the
 `EMBEDDING_*`, `EMBEDDING_FALLBACK_*`, `GRAPH_EXTRACT_*`,
 `GRAPH_EXTRACT_FALLBACK_*`, `SEARCH_EXPANSION_*`, and `SEARCH_RERANK_*`
 variables documented in `.env.example`. Rerank is on by default and fails
