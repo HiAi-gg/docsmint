@@ -47,6 +47,23 @@ test("catalog finds body matches beyond 5000 and supports typo candidates, Unico
 		expect(db.lookup("Slack API", 4)).toContain("b");
 		expect(db.lookup('!!!"', 4)).toEqual([]);
 		expect(db.lookup("information", 4).length).toBeLessThanOrEqual(8);
+
+		// Exact match remains discoverable alongside typo candidates
+		expect(db.lookup("Сантехник", 4)).toContain("a");
+
+		// No IDs repeat in lookup results
+		const typoResults = db.lookup("сантехнег", 4);
+		expect(new Set(typoResults).size).toBe(typoResults.length);
+		expect(new Set(db.lookup("Slack API", 4)).size).toBe(db.lookup("Slack API", 4).length);
+
+		// Repeated queries give stable results
+		const run1 = db.lookup("сантехнег", 4);
+		const run2 = db.lookup("сантехнег", 4);
+		expect(run1).toEqual(run2);
+
+		// Exact title versus one-character typo in same script (Cyrillic)
+		expect(db.lookup("Сантехник", 4)).toContain("a");
+		expect(db.lookup("сантехнег", 4)).toContain("a");
 	} finally {
 		db.close();
 	}
