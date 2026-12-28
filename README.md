@@ -63,8 +63,9 @@ AI_PROVIDER=ollama
 Open **http://localhost:50701** and create your account. To explore with sample
 content, load the [demo workspace](examples/demo-workspace/README.md).
 
-For a pinned version, clone with `--branch v2.2.19`. For domains, TLS, backups,
-and provider tuning, see the [deployment guide](docs/DEPLOYMENT.md).
+To pin a version, check out a tag from the
+[releases page](https://github.com/HiAi-gg/docsmint/releases). For domains, TLS,
+backups, and provider tuning, see the [deployment guide](docs/DEPLOYMENT.md).
 
 <details>
 <summary>Let a coding agent install it for you</summary>
