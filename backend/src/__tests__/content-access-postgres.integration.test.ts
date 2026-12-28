@@ -89,6 +89,9 @@ test.skipIf(!databaseUrl)(
 					(6, ${ctx.workspaceId}, NULL, NULL),
 					(7, ${ctx.workspaceId}, NULL, ${allowed}::uuid),
 					(8, 'other-workspace', ${remote}::uuid, ${allowed}::uuid)`;
+				// Autovacuum never analyzes temporary tables. Use actual row counts
+				// so the reference recursive query plans for this tiny fixture.
+				await tx`ANALYZE folders, docs`;
 				const select = async (condition: ReturnType<typeof sql>) => {
 					const query = dialect.sqlToQuery(sql`SELECT d.id FROM docs d
 						WHERE d.workspace_id = ${ctx.workspaceId} AND ${condition} ORDER BY id`);
@@ -145,6 +148,7 @@ test.skipIf(!databaseUrl)(
 			await client.end();
 		}
 	},
+	30_000,
 );
 
 test.skipIf(!databaseUrl)(
