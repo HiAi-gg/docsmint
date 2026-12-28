@@ -36,10 +36,12 @@ describe("large markdown loading", () => {
 	test("starts background parsing only after the editor exists and does not wait for idle time", () => {
 		const subscription = editorSource.slice(
 			editorSource.indexOf("const unsubscribe = editorStore.subscribe"),
-			editorSource.indexOf("// Imported documents may reference attachments"),
+			editorSource.indexOf("// Editor-scoped shortcuts"),
 		);
 
 		expect(subscription).toContain("scheduleDeferredMarkdownParse(ed)");
+		expect(subscription).not.toContain("setContent(");
+		expect(editorSource).not.toContain("removeUnavailableAttachmentImages");
 		expect(editorSource).toContain("requestAnimationFrame");
 		expect(editorSource).not.toContain("requestIdleCallback");
 		expect(editorSource).toContain("Preparing large document…");

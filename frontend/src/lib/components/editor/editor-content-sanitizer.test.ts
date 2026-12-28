@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
 	emojiGlyphFromImageAttrs,
-	removeUnavailableAttachmentImages,
 	sanitizeEditorContent,
 } from "./editor-content-sanitizer";
 
@@ -130,33 +129,29 @@ describe("editor content sanitizer", () => {
 		});
 	});
 
-	test("removes only attachment images whose raw endpoint is unavailable", async () => {
+	test("retains attachment identity, order and surrounding edits independent of network state", () => {
 		const source = {
 			type: "doc",
 			content: [
+				{ type: "paragraph", content: [{ type: "text", text: "Edited" }] },
 				{
 					type: "image",
 					attrs: {
 						src: "/api/attachments/00000000-0000-0000-0000-000000000001/raw",
+						alt: "Before",
 					},
 				},
 				{
 					type: "image",
 					attrs: {
 						src: "/api/attachments/00000000-0000-0000-0000-000000000002/raw",
+						alt: "After",
 					},
 				},
 			],
 		};
-		const result = await removeUnavailableAttachmentImages(
-			source,
-			async (input) =>
-				new Response(null, {
-					status: String(input).includes("000000000001") ? 404 : 200,
-				}),
-		);
-
-		expect(result.removed).toBe(1);
-		expect(result.content.content).toHaveLength(1);
+		const expected = structuredClone(source);
+		expect(sanitizeEditorContent(source)).toEqual(expected);
+		expect(source).toEqual(expected);
 	});
 });
