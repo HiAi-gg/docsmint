@@ -557,16 +557,21 @@ export const envSchema = z
 	.superRefine((value, ctx) => {
 		if (value.NODE_ENV === "production") {
 			const publicEndpoint = value.STORAGE_PUBLIC_ENDPOINT_URL;
-			if (
-				!publicEndpoint ||
-				!URL.canParse(publicEndpoint) ||
-				new URL(publicEndpoint).protocol !== "https:"
-			) {
+			const parsed =
+				publicEndpoint && URL.canParse(publicEndpoint)
+					? new URL(publicEndpoint)
+					: undefined;
+			// The quickstart runs the production image on one machine without
+			// TLS. Loopback traffic never leaves that machine.
+			const isLoopbackHttp =
+				parsed?.protocol === "http:" &&
+				["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname);
+			if (parsed?.protocol !== "https:" && !isLoopbackHttp) {
 				ctx.addIssue({
 					code: "custom",
 					path: ["STORAGE_PUBLIC_ENDPOINT_URL"],
 					message:
-						"STORAGE_PUBLIC_ENDPOINT_URL must be an HTTPS URL in production",
+						"STORAGE_PUBLIC_ENDPOINT_URL must be an HTTPS URL in production, except on localhost",
 				});
 			}
 		}

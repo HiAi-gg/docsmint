@@ -447,7 +447,35 @@ describe("production secret guards (real schema)", () => {
 		).toBe(false);
 	});
 
-	test("allows localhost HTTP storage only outside production", () => {
+	test("starts the documented quickstart with loopback HTTP storage in production", () => {
+		process.env.NODE_ENV = "production";
+		const accepts = (endpoint: string) =>
+			realEnvSchema.safeParse({
+				NODE_ENV: "production",
+				OWNER_ID: "00000000-0000-4000-8000-000000000001",
+				API_KEY_ENCRYPTION_SECRET: "real-api-key-encryption-secret-32-chars",
+				BETTER_AUTH_SECRET: "real-better-auth-secret-32-chars-long",
+				CSRF_SECRET: "real-csrf-secret-32-chars-long-bbbb",
+				WEBHOOK_SECRET: "real-webhook-secret-32-chars-long-cccc",
+				HIAI_DOCS_API_KEY: "real-admin-api-key-generated-for-production",
+				STORAGE_PUBLIC_ENDPOINT_URL: endpoint,
+			}).success;
+		for (const endpoint of [
+			"http://localhost:50702",
+			"http://127.0.0.1:50702",
+			"http://[::1]:50702",
+		])
+			expect(accepts(endpoint)).toBe(true);
+		for (const endpoint of [
+			"http://localhost.example.test:50702",
+			"http://localhost@storage.example.test",
+			"http://192.168.1.10:50702",
+			"ftp://localhost",
+		])
+			expect(accepts(endpoint)).toBe(false);
+	});
+
+	test("allows localhost HTTP storage in development", () => {
 		process.env.NODE_ENV = "development";
 		const result = realEnvSchema.safeParse({
 			NODE_ENV: "development",
