@@ -47,6 +47,19 @@ test("catalog finds body matches beyond 5000 and supports typo candidates, Unico
 		expect(db.lookup("Slack API", 4)).toContain("b");
 		expect(db.lookup('!!!"', 4)).toEqual([]);
 		expect(db.lookup("information", 4).length).toBeLessThanOrEqual(8);
+
+		// Each near match changes exactly one character in the same script.
+		for (const [title, typo, id] of [
+			["Сантехник", "Сантехнек", "a"],
+			["Automation", "Automatlon", "b"],
+		] as const) {
+			for (const query of [title, typo]) {
+				const results = db.lookup(query, 4);
+				expect(results).toContain(id);
+				expect(new Set(results).size).toBe(results.length);
+				expect(db.lookup(query, 4)).toEqual(results);
+			}
+		}
 	} finally {
 		db.close();
 	}

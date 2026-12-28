@@ -84,3 +84,33 @@ test("response metadata and image signature must agree with the attachment", asy
 		verifyAttachmentResponse(stream.response, record),
 	).rejects.toThrow("MIME");
 });
+
+test("one-byte chunks across the signature verify the whole image", async () => {
+	const whole = await verifyAttachmentResponse(streamed([bytes]).response, record);
+	const chunks = Array.from(bytes, (byte) => Uint8Array.of(byte));
+	expect(await verifyAttachmentResponse(streamed(chunks).response, record)).toEqual(
+		whole,
+	);
+});
+
+test("chunk boundaries do not change the verified size or checksum", async () => {
+	const expected = {
+		...record,
+		sha256: new Bun.CryptoHasher("sha256").update(bytes).digest("hex"),
+	};
+	for (const size of [1, 2, 3, 4, 7, 8, 9, 13]) {
+		const chunks: Uint8Array[] = [];
+		for (let offset = 0; offset < bytes.length; offset += size)
+			chunks.push(bytes.subarray(offset, offset + size));
+		expect(await verifyAttachmentResponse(streamed(chunks).response, record)).toEqual(
+			expected,
+		);
+	}
+});
+
+test("a response missing its last byte is rejected as incomplete", async () => {
+	const stream = streamed([bytes.subarray(0, bytes.length - 1)]);
+	await expect(
+		verifyAttachmentResponse(stream.response, record),
+	).rejects.toThrow("incomplete");
+});
