@@ -97,7 +97,6 @@ describe('DocsMint MCP catalog contract', () => {
     const readme = await Bun.file(new URL('README.md', root)).text();
     const mcpReadme = await Bun.file(new URL('packages/mcp-server/README.md', root)).text();
     const publishedPackage = await Bun.file(new URL('package.public.json', root)).json();
-    const skill = Bun.file(new URL('skills/docsmint-document-manager/SKILL.md', root));
 
     expect(readme).toContain('[![MCP Badge](https://lobehub.com/badge/mcp/hiai-gg-docsmint)](https://lobehub.com/mcp/hiai-gg-docsmint)');
     expect(readme).toContain('[![DocsMint MCP server](https://glama.ai/mcp/servers/HiAi-gg/docsmint/badges/score.svg)](https://glama.ai/mcp/servers/HiAi-gg/docsmint)');
@@ -111,10 +110,34 @@ describe('DocsMint MCP catalog contract', () => {
     expect(mcpReadme).toContain(npmArgs);
     expect(publishedPackage.description).toContain('self-hosted MCP stdio bridge');
     expect(mcpReadme).toContain('## MCP Features');
-    expect(await skill.exists()).toBe(true);
     expect(publishedPackage.files).toContain('skills');
     expect(publishedPackage.license).toBe('Apache-2.0');
     expect(await Bun.file(new URL('LICENSE', root)).text()).toContain('Apache License');
+  });
+
+  test('ships script-free skills that name only existing tools', async () => {
+    const root = new URL('../../../', import.meta.url);
+    const names = ['docsmint', 'docsmint-agent-memory', 'docsmint-doc-upkeep', 'docsmint-self-host'];
+    const files = await Array.fromAsync(new Bun.Glob('**/*').scan({ cwd: new URL('skills', root).pathname, dot: true }));
+    expect(files.sort()).toEqual(names.map((name) => `${name}/SKILL.md`).sort());
+
+    const manifest: { tools: { name: string }[] } = await Bun.file(new URL('lhm.plugin.json', root)).json();
+    // These two tools exist only on DocsMint Cloud; the skills say so.
+    const known = new Set([
+      ...manifest.tools.map((tool) => tool.name),
+      'append_document_entry',
+      'patch_document_markdown',
+    ]);
+    const readme = await Bun.file(new URL('README.md', root)).text();
+    for (const name of names) {
+      const text = await Bun.file(new URL(`skills/${name}/SKILL.md`, root)).text();
+      expect(text).toStartWith(`---\nname: ${name}\ndescription: `);
+      const unknown = [...text.matchAll(/`([a-z]+(?:_[a-z]+)+)`/g)]
+        .map((match) => match[1] ?? '')
+        .filter((tool) => !known.has(tool));
+      expect(unknown, name).toEqual([]);
+      expect(readme).toContain(`skills/${name}/SKILL.md`);
+    }
   });
 
   test('uses the stable MCP v2 server packages for the current protocol', async () => {

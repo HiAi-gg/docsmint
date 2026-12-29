@@ -248,6 +248,6 @@ without explicit authorization for that release.
 - Verify all three documented MCP installation methods, the hosted
   `https://docsmint.com/mcp` transport, the public docs at
   `https://docsmint.com/docs/mcp`, Apache-2.0 license metadata, prompts,
-  resources, and the bundled document-manager skill.
+  resources, and the bundled [agent skills](../skills).
 - Record discovered regressions as new work; do not rewrite historical release
   evidence in this guide.

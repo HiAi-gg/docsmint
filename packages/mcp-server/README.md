@@ -228,9 +228,12 @@ return MCP `isError` with the REST status; they never acknowledge a successful d
 
 ### Skills
 
-- [`docsmint-document-manager`](https://github.com/HiAi-gg/docsmint/blob/main/skills/docsmint-document-manager/SKILL.md):
-  create, organize, edit, and research DocsMint documents through DocsMint's MCP
-  tools.
+Install them with `npx skills add HiAi-gg/docsmint`:
+
+- [`docsmint`](https://github.com/HiAi-gg/docsmint/blob/main/skills/docsmint/SKILL.md): find, read, edit, and organize documents.
+- [`docsmint-self-host`](https://github.com/HiAi-gg/docsmint/blob/main/skills/docsmint-self-host/SKILL.md): install a server and connect AI clients.
+- [`docsmint-agent-memory`](https://github.com/HiAi-gg/docsmint/blob/main/skills/docsmint-agent-memory/SKILL.md): recall and record decisions between sessions.
+- [`docsmint-doc-upkeep`](https://github.com/HiAi-gg/docsmint/blob/main/skills/docsmint-doc-upkeep/SKILL.md): find and update outdated documents.
 
 ## Tools and REST routes
 
@@ -247,7 +250,7 @@ The server exposes `organize_workspace` and `research_workspace` prompts. MCP cl
 - `docsmint://guide/search`
 - `docsmint://workspace/catalog`
 
-The repository ships the reusable [`docsmint-document-manager` skill](https://github.com/HiAi-gg/docsmint/blob/main/skills/docsmint-document-manager/SKILL.md). It documents the same workspace/category permissions, multilingual retrieval flow, editor rules, and indexing lifecycle used by the API and UI.
+The [`docsmint` skill](https://github.com/HiAi-gg/docsmint/blob/main/skills/docsmint/SKILL.md) documents the same workspace/category permissions, multilingual retrieval flow, editor rules, and indexing lifecycle used by the API and UI.
 
 Workspace keys can manage the complete document domain allowed by their live workspace role. Category keys are restricted to their bound category, its folders and documents, and their explicit `read`, `edit`, and `write` permissions. Category keys cannot create categories or escape their category through document, folder, graph, tag, or index operations.
 
