@@ -829,14 +829,14 @@ function goToPage(page: number) {
 <!-- Results list -->
 {#snippet resultsList()}
   <div>
-    <div class="mb-4 flex items-center justify-between gap-3">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
         <p>
           {(searchResponse?.total ?? 0) === 1 ? m.search_result_for({count: searchResponse!.total}) : m.search_results_for({count: searchResponse!.total})}
           "<span class="font-medium text-foreground">{data.query}</span>"
         </p>
       </div>
-      <div class="flex items-center gap-4">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div class="flex items-center gap-1.5 text-sm text-muted-foreground">
           <span>Results per page:</span>
           <Select.Root

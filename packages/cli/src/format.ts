@@ -23,15 +23,57 @@ export const green = wrap("\x1b[32m", "\x1b[39m");
 export const yellow = wrap("\x1b[33m", "\x1b[39m");
 export const cyan = wrap("\x1b[36m", "\x1b[39m");
 
+const ANSI_RE = /\x1b\[[0-9;]*m/g;
+
+/** Terminal column width: East Asian wide/fullwidth chars count as 2. */
+export function displayWidth(value: string): number {
+	const plain = value.replace(ANSI_RE, "");
+	const bun = (globalThis as { Bun?: { stringWidth?: (s: string) => number } }).Bun;
+	if (typeof bun?.stringWidth === "function") return bun.stringWidth(plain);
+	let width = 0;
+	for (const ch of plain) {
+		const cp = ch.codePointAt(0) ?? 0;
+		if (cp === 0 || (cp >= 0x300 && cp <= 0x36f)) continue; // combining marks
+		const wide =
+			(cp >= 0x1100 && cp <= 0x115f) ||
+			(cp >= 0x2e80 && cp <= 0xa4cf) ||
+			(cp >= 0xac00 && cp <= 0xd7a3) ||
+			(cp >= 0xf900 && cp <= 0xfaff) ||
+			(cp >= 0xfe30 && cp <= 0xfe6f) ||
+			(cp >= 0xff00 && cp <= 0xff60) ||
+			(cp >= 0xffe0 && cp <= 0xffe6) ||
+			(cp >= 0x20000 && cp <= 0x3fffd);
+		width += wide ? 2 : 1;
+	}
+	return width;
+}
+
+function graphemes(value: string): string[] {
+	if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
+		return [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(value)].map(
+			(s) => s.segment,
+		);
+	}
+	return [...value];
+}
+
 /**
- * Truncate a string to `max` characters with an ellipsis suffix.
+ * Truncate a string to `max` terminal columns with an ellipsis suffix.
  * Used to keep wide table cells from wrapping in terminals.
  */
 export function truncate(value: string, max: number): string {
 	if (max <= 0) return "";
-	if (value.length <= max) return value;
-	if (max <= 1) return value.slice(0, max);
-	return `${value.slice(0, max - 1)}…`;
+	if (displayWidth(value) <= max) return value;
+	if (max <= 1) {
+		const first = graphemes(value)[0] ?? "";
+		return displayWidth(first) <= max ? first : "…";
+	}
+	let out = "";
+	for (const g of graphemes(value)) {
+		if (displayWidth(out) + displayWidth(g) > max - 1) break;
+		out += g;
+	}
+	return `${out}…`;
 }
 
 /**
@@ -51,8 +93,7 @@ interface Column<T> {
 }
 
 function pad(s: string, width: number, align: "left" | "right" = "left"): string {
-	// Account for visible width — assumes no double-width chars for now.
-	const visible = s.length;
+	const visible = displayWidth(s);
 	if (visible >= width) return s;
 	const filler = " ".repeat(width - visible);
 	return align === "right" ? `${filler}${s}` : `${s}${filler}`;

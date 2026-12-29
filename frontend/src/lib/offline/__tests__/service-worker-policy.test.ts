@@ -25,6 +25,10 @@ describe("service worker offline fallback policy", () => {
 			'<meta name="viewport" content="width=device-width, initial-scale=1" />',
 		);
 		expect(appHtml).toContain('<meta name="theme-color" content="#0f172a" />');
+		// Without this link browsers never offer to install the application.
+		expect(appHtml).toContain(
+			'<link rel="manifest" href="/manifest.webmanifest" />',
+		);
 		expect(config).toContain('name: "DocsMint"');
 		expect(config).toContain('display: "standalone"');
 		expect(config).toContain('src: "/pwa-192x192.png"');

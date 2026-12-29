@@ -6,13 +6,13 @@
 
 <p align="center">
   Write in a rich editor or Markdown. Find documents by meaning, not only by
-  exact words.<br>Give Claude, Cursor, Codex, and your own code access to the same
-  workspace through MCP, REST, SDK, or CLI.
+  exact words.<br>Use it on your computer and phone, and give Claude, ChatGPT, Gemini,
+  and your own code access to the same workspace.
 </p>
 
 <p align="center">
   <a href="#quickstart"><strong>Self-host with Docker</strong></a> ·
-  <a href="https://docsmint.com/mcp/connect?source=github_mcp"><strong>Use DocsMint Cloud</strong></a> ·
+  <a href="#connect-your-ai"><strong>Connect your AI</strong></a> ·
   <a href="docs/README.md">Documentation</a> ·
   <a href="#contributing">Contribute</a>
 </p>
@@ -32,7 +32,8 @@
 </p>
 
 <p align="center">
-  <sub>A real Claude Code session on a self-hosted server, shortened.
+  <sub>A real Claude Code session on a self-hosted server, shortened. ChatGPT and Gemini
+  get the same tools.
   <a href="https://github.com/HiAi-gg/docsmint/blob/main/docs/assets/tour.mp4">Watch the one-minute tour</a>.</sub>
 </p>
 
@@ -82,22 +83,30 @@ or delete volumes.
 
 </details>
 
-## Connect your AI agent
+## Use it everywhere
 
-Agents get 24 tools to search, read, write, and organize documents, plus 2 prompts
-and 3 resources. A category key limits an agent to one part of your library.
+<img src="https://raw.githubusercontent.com/HiAi-gg/docsmint/main/docs/assets/devices.webp" width="100%" alt="The same document open in DocsMint on a computer and on a phone">
 
-### DocsMint Cloud
+**On your computer and phone.** The web app is the full product on both: write,
+search, organize, and share. Serve it over HTTPS and install it from the browser,
+with no app store involved.
 
-The endpoint is `https://docsmint.com/mcp`. Follow the
-[setup guide](https://docsmint.com/mcp/connect?source=github_mcp) for your client,
-or install the Claude Code plugin:
+**In the AI you already use.** Claude, ChatGPT, and Gemini work with the documents
+on your server. You choose what each key may read or change.
 
-```text
-/plugin install docsmint --marketplace HiAi-gg/docsmint
-```
+**Coming next:** mobile apps and plugins for more AI providers. See the
+[roadmap](docs/ROADMAP.md).
 
-### Your own server
+## Connect your AI
+
+Every client gets the same 24 tools to search, read, write, and organize documents,
+plus 2 prompts and 3 resources. A category key limits it to one part of your library.
+
+| | On your computer | On the web and phone |
+|---|---|---|
+| **Claude** | Claude Code, Claude Desktop | [Custom connector](docs/SELF_HOSTED_MCP.md#claude) with your server's address and key |
+| **ChatGPT** | [ChatGPT desktop app](docs/SELF_HOSTED_MCP.md#chatgpt), Codex | [Official plugin](#official-plugins) with a DocsMint account |
+| **Gemini** | [Gemini CLI](docs/SELF_HOSTED_MCP.md#gemini) | Not supported yet |
 
 Create a key in **Settings → API**, then connect over HTTP:
 
@@ -108,9 +117,13 @@ export HIAI_DOCS_API_KEY='your-global-or-category-key'
 claude mcp add --transport http docsmint http://localhost:50701/mcp \
   --header "Authorization: Bearer $HIAI_DOCS_API_KEY"
 
-# Codex
+# ChatGPT desktop app and Codex share this setting
 codex mcp add docsmint --url http://localhost:50701/mcp \
   --bearer-token-env-var HIAI_DOCS_API_KEY
+
+# Gemini CLI
+gemini mcp add --scope user --transport http docsmint http://localhost:50701/mcp \
+  --header "Authorization: Bearer $HIAI_DOCS_API_KEY"
 ```
 
 Cursor, Claude Desktop, and other clients that start a local process can use the
@@ -133,8 +146,33 @@ stdio bridge. It needs Bun 1.4.4 or later:
 
 See the [complete MCP reference](https://github.com/HiAi-gg/docsmint/blob/main/packages/mcp-server/README.md)
 for every tool and permission, and
-[self-hosted MCP over HTTP](docs/SELF_HOSTED_MCP.md) for domains, browser
-origins, and transport details.
+[self-hosted MCP over HTTP](docs/SELF_HOSTED_MCP.md) for step-by-step client setup,
+domains, and transport details.
+
+### Official plugins
+
+DocsMint is also in the plugin directories of
+[Claude](https://claude.ai/customize/plugins/id/a2001d1e-62cd-4ceb-92ca-0cf51ce69546%40anthropic-plugin-directory)
+and [ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6aee4bd75bb8819197c055b36431a09b).
+These plugins open documents in a hosted DocsMint account, which has a
+[free plan](https://docsmint.com/mcp/connect?source=github_mcp). They do not connect
+to your own server; use the setup above for that.
+
+### Agent skills
+
+[Skills](https://www.skills.sh/) teach your agent how to work with DocsMint. They are
+plain text instructions without scripts:
+
+```bash
+npx skills add HiAi-gg/docsmint
+```
+
+| Skill | What your agent learns |
+|---|---|
+| [`docsmint`](skills/docsmint/SKILL.md) | Find, read, edit, and organize documents |
+| [`docsmint-self-host`](skills/docsmint-self-host/SKILL.md) | Install a server and connect Claude, ChatGPT, or Gemini |
+| [`docsmint-agent-memory`](skills/docsmint-agent-memory/SKILL.md) | Remember decisions and results between sessions |
+| [`docsmint-doc-upkeep`](skills/docsmint-doc-upkeep/SKILL.md) | Find outdated instructions and update them |
 
 ## What you get
 
@@ -246,7 +284,11 @@ another OpenAI-compatible provider.
 
 **Does my content leave my server?** With `AI_PROVIDER=ollama`, the quickstart points
 every model at your local instance. With a hosted provider, the text needed for
-indexing and search is sent to that provider.
+indexing and search is sent to that provider. An AI client you connect, such as
+Claude, ChatGPT, or Gemini, also receives the documents it reads.
+
+**Do I need a separate mobile app?** No. Open your server in the phone's browser, or
+install it to the home screen. Editing needs a connection to your server.
 
 **What is the difference between Cloud and self-hosted?** Cloud is managed for you
 and adds browser sign-in for MCP clients. The self-hosted application is this
