@@ -158,7 +158,10 @@ const ssrComponentSubpaths = [
 const requiredTarEntries = [
   'package/server.json',
   'package/packages/cli/src/index.ts',
-  'package/skills/docsmint-document-manager/SKILL.md',
+  'package/skills/docsmint/SKILL.md',
+  'package/skills/docsmint-self-host/SKILL.md',
+  'package/skills/docsmint-agent-memory/SKILL.md',
+  'package/skills/docsmint-doc-upkeep/SKILL.md',
   'package/dist/index.js',
   'package/dist/index.d.ts',
   'package/dist/mcp-server.js',

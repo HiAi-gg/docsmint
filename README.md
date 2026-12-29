@@ -158,6 +158,22 @@ These plugins open documents in a hosted DocsMint account, which has a
 [free plan](https://docsmint.com/mcp/connect?source=github_mcp). They do not connect
 to your own server; use the setup above for that.
 
+### Agent skills
+
+[Skills](https://www.skills.sh/) teach your agent how to work with DocsMint. They are
+plain text instructions without scripts:
+
+```bash
+npx skills add HiAi-gg/docsmint
+```
+
+| Skill | What your agent learns |
+|---|---|
+| [`docsmint`](skills/docsmint/SKILL.md) | Find, read, edit, and organize documents |
+| [`docsmint-self-host`](skills/docsmint-self-host/SKILL.md) | Install a server and connect Claude, ChatGPT, or Gemini |
+| [`docsmint-agent-memory`](skills/docsmint-agent-memory/SKILL.md) | Remember decisions and results between sessions |
+| [`docsmint-doc-upkeep`](skills/docsmint-doc-upkeep/SKILL.md) | Find outdated instructions and update them |
+
 ## What you get
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HiAi-gg/docsmint/main/docs/assets/editor-dark.webp"><img src="https://raw.githubusercontent.com/HiAi-gg/docsmint/main/docs/assets/editor-light.webp" alt="The DocsMint editor with nested folders, tags, and a table"></picture>

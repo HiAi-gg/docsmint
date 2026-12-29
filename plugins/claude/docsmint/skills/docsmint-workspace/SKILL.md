@@ -1,6 +1,8 @@
 ---
 name: docsmint-workspace
 description: Search and read DocsMint Cloud documents, organize authorized workspace content, and make requested document changes using DocsMint MCP.
+metadata:
+  internal: "true"
 ---
 
 # Work with DocsMint Cloud
