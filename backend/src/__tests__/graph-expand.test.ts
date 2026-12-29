@@ -1,27 +1,27 @@
 import { describe, expect, test } from "bun:test";
 
 describe("graph expand module", () => {
-	test("builds an AGE-compatible shared-entity traversal", async () => {
-		const { _buildTraversalCypher } = await import(
+	test("reads neighbors without a variable-length Cypher path", async () => {
+		const { _buildTraversalSql } = await import(
 			"../lib/graph/search-expansion"
 		);
-		const cypher = _buildTraversalCypher(["doc-1"], 2);
-		expect(cypher).toContain(
-			"MATCH path=(seed:Document)-[:MENTIONS*1..2]-(neighbor:Document)",
-		);
-		expect(cypher).toContain("length(path) AS hops");
-		expect(cypher).toContain("seed.generation_id AS seed_generation_id");
-		expect(cypher).toContain("neighbor.generation_id AS generation_id");
-		expect(cypher).toContain("RETURN DISTINCT");
-		expect(cypher).not.toContain("shortestPath");
+		const query = _buildTraversalSql(2);
+		// AGE loads the whole graph into backend memory for `*1..n` paths.
+		expect(query).not.toContain("cypher(");
+		expect(query).toContain("unnest($1::text[])");
+		expect(query).toContain("m.start_id = f.vertex");
+		expect(query).toContain("m.end_id = f.vertex");
 	});
 
-	test("honors the maximum traversal depth in generated Cypher", async () => {
-		const { _buildTraversalCypher } = await import(
+	test("honors the maximum traversal depth in generated SQL", async () => {
+		const { _buildTraversalSql } = await import(
 			"../lib/graph/search-expansion"
 		);
-		expect(_buildTraversalCypher(["doc-1"], 1)).toContain("[:MENTIONS*1..1]");
-		expect(_buildTraversalCypher(["doc-1"], 3)).toContain("[:MENTIONS*1..3]");
+		for (const hops of [1, 2, 3]) {
+			const query = _buildTraversalSql(hops);
+			expect(query).toContain(`hop${hops} AS MATERIALIZED`);
+			expect(query).not.toContain(`hop${hops + 1} `);
+		}
 	});
 
 	test("expandResults returns empty Map when GRAPH_SEARCH_ENABLED is false", async () => {
@@ -68,7 +68,8 @@ describe("graph expand module", () => {
 		).text();
 		expect(source).toContain("SET LOCAL search_path = ag_catalog, public");
 		expect(source).toContain("sql.begin");
-		expect(source).not.toContain("await sql.unsafe(queryString)");
+		expect(source).toContain("SET LOCAL statement_timeout");
+		expect(source).not.toContain("await sql.unsafe(");
 	});
 
 	test("uses a safe dollar tag for hostile query-plan terms", async () => {

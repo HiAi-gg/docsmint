@@ -16,6 +16,10 @@
 import type { QueryPlan } from "../../search/types";
 import { config } from "../config";
 import { logger } from "../logger";
+import {
+	OPTIONAL_SEARCH_STATEMENT_TIMEOUT_MS,
+	shouldCapStatement,
+} from "../statement-timeout";
 import { type GraphSqlClient, getGraphDbRequired } from "./init";
 
 const DEFAULT_MAX_HOPS = 2;
@@ -104,14 +108,9 @@ export async function expandResults(
 	const sql = await getGraphDbRequired();
 
 	try {
-		const cypher = buildTraversalCypher(seeds, clampedHops);
-		// AGE's cypher() requires a literal dollar-quoted string constant,
-		// not a bind parameter. The seed ids are already JSON.stringify-
-		// escaped in buildTraversalCypher, so inlining is safe.
-		const rows = await runCypher(sql, cypher, {
-			columns:
-				"seed_id agtype, seed_generation_id agtype, neighbor_id agtype, generation_id agtype, relation agtype, hops agtype",
-		});
+		const rows = await runGraphRead(sql, buildTraversalSql(clampedHops), [
+			seeds,
+		]);
 
 		for (const row of rows) {
 			const seedId = stripQuotes(String(row.seed_id ?? ""));
@@ -139,31 +138,66 @@ export async function expandResults(
 }
 
 /**
- * Build a Cypher query that, for each seed Document id, walks up to
- * `maxHops` relationship hops in the graph and returns:
- *   - `seed_id`     — the original document id
- *   - `neighbor_id` — a related Document id reachable from it
- *   - `relation`    — the FIRST edge type on the shortest path
- *   - `hops`        — the length of the shortest path
+ * Build the SQL that, for each seed Document id, walks up to `maxHops`
+ * MENTIONS edges in either direction and returns every related Document
+ * once per seed, with the length of the shortest path to it.
  *
- * Shortest-path semantics matter for ranking: closer neighbors should
- * carry more weight when the search route scores graph results.
+ * This reads AGE's label tables directly instead of using a Cypher
+ * variable-length path (`[:MENTIONS*1..n]`). For those, AGE copies the whole
+ * graph into the memory of every backend that runs one, which can exhaust
+ * the database container under concurrent searches. Fixed one-hop steps only
+ * touch the edges around the seeds, through the start_id/end_id indexes.
  *
- * Path length is bounded to keep traversal cost predictable; AGE's path
- * expansion is `O(branching^hops)` in the worst case.
+ * Keeping the shortest distance per vertex is equivalent to the path search
+ * for callers: a walk that reuses an edge ends on a vertex that is already
+ * known at a smaller distance.
+ *
+ * `$1` is the text[] of seed document ids. The caller must put `ag_catalog`
+ * on the search_path, which resolves the agtype operators.
  */
-function buildTraversalCypher(seedIds: string[], maxHops: number): string {
-	const seedList = seedIds.map((id) => JSON.stringify(id)).join(", ");
+function buildTraversalSql(maxHops: number): string {
+	const steps: string[] = [];
+	for (let hop = 1; hop <= maxHops; hop++) {
+		const from = hop === 1 ? "seeds" : `hop${hop - 1}`;
+		steps.push(`hop${hop} AS MATERIALIZED (
+			SELECT DISTINCT f.seed_vertex, step.vertex
+			FROM ${from} f
+			CROSS JOIN LATERAL (
+				SELECT m.end_id AS vertex FROM docs_graph."MENTIONS" m WHERE m.start_id = f.vertex
+				UNION ALL
+				SELECT m.start_id AS vertex FROM docs_graph."MENTIONS" m WHERE m.end_id = f.vertex
+			) step
+			WHERE step.vertex <> f.seed_vertex
+		)`);
+	}
+	const reached = Array.from(
+		{ length: maxHops },
+		(_, index) =>
+			`SELECT seed_vertex, vertex, ${index + 1} AS hops FROM hop${index + 1}`,
+	).join(" UNION ALL ");
 	return `
-			MATCH path=(seed:Document)-[:MENTIONS*1..${maxHops}]-(neighbor:Document)
-			WHERE seed.id IN [${seedList}] AND seed <> neighbor
-			RETURN DISTINCT seed.id AS seed_id,
-			       seed.generation_id AS seed_generation_id,
-			       neighbor.id AS neighbor_id,
-			       neighbor.generation_id AS generation_id,
-			       'MENTIONS' AS relation,
-			       length(path) AS hops
-		`;
+		WITH seeds AS MATERIALIZED (
+			SELECT d.id AS seed_vertex, d.id AS vertex, d.properties
+			FROM unnest($1::text[]) AS requested(doc_id)
+			JOIN docs_graph."Document" d
+				ON d.properties @> agtype_build_map('id', requested.doc_id)
+		),
+		${steps.join(",\n\t\t")},
+		nearest AS (
+			SELECT seed_vertex, vertex, min(hops) AS hops
+			FROM (${reached}) reached
+			GROUP BY seed_vertex, vertex
+		)
+		SELECT (seeds.properties -> '"id"'::agtype)::text AS seed_id,
+		       (seeds.properties -> '"generation_id"'::agtype)::text AS seed_generation_id,
+		       (neighbor.properties -> '"id"'::agtype)::text AS neighbor_id,
+		       (neighbor.properties -> '"generation_id"'::agtype)::text AS generation_id,
+		       'MENTIONS' AS relation,
+		       nearest.hops
+		FROM nearest
+		JOIN seeds ON seeds.seed_vertex = nearest.seed_vertex
+		JOIN docs_graph."Document" neighbor ON neighbor.id = nearest.vertex
+	`;
 }
 
 /**
@@ -219,10 +253,30 @@ async function runCypher(
 	cypher: string,
 	options: { columns: string },
 ): Promise<Array<Record<string, unknown>>> {
-	const queryString = buildCypherSql(cypher, options.columns);
+	return runGraphRead(sql, buildCypherSql(cypher, options.columns));
+}
+
+/**
+ * Run one graph read in its own transaction. The graph only supplements
+ * direct matches, so PostgreSQL cancels a read that outlives its usefulness;
+ * a stricter role limit stays in force. JIT compilation costs more than these
+ * short index lookups.
+ */
+async function runGraphRead(
+	sql: GraphSqlClient,
+	query: string,
+	params: string[][] = [],
+): Promise<Array<Record<string, unknown>>> {
 	return sql.begin(async (tx) => {
+		const [setting] = await tx.unsafe("SHOW statement_timeout");
+		if (shouldCapStatement(setting?.statement_timeout)) {
+			await tx.unsafe(
+				`SET LOCAL statement_timeout = '${OPTIONAL_SEARCH_STATEMENT_TIMEOUT_MS}ms'`,
+			);
+		}
+		await tx.unsafe("SET LOCAL jit = off");
 		await tx.unsafe("SET LOCAL search_path = ag_catalog, public");
-		return (await tx.unsafe(queryString)) as Array<Record<string, unknown>>;
+		return (await tx.unsafe(query, params)) as Array<Record<string, unknown>>;
 	});
 }
 
@@ -238,15 +292,9 @@ function stripQuotes(value: string): string {
 	return trimmed;
 }
 
-/**
- * Internal helper exposed for tests: build the Cypher used by the traversal.
- * Not part of the public API surface.
- */
-export function _buildTraversalCypher(
-	seedIds: string[],
-	maxHops: number = DEFAULT_MAX_HOPS,
-): string {
-	return buildTraversalCypher(seedIds, maxHops);
+/** Test-only traversal SQL helper. */
+export function _buildTraversalSql(maxHops: number = DEFAULT_MAX_HOPS): string {
+	return buildTraversalSql(maxHops);
 }
 
 /** Test-only query-seed cypher helper. */

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Read graph neighbors with indexed one-hop SQL. The previous Cypher path search copied the whole graph into the memory of every database connection and could exhaust PostgreSQL under concurrent searches. Results are unchanged.
+- Cancel graph reads after 1.5 seconds so that direct matches are returned without them.
+
 ## [2.2.20] - 2026-12-29
 
 - Restrict inline attachment previews to recognized raster images. Existing unsupported files download with the same access checks. Upgrade self-hosted installations promptly.
