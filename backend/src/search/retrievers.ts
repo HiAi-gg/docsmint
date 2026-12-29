@@ -10,6 +10,10 @@ import {
 	tenantOwnerSql,
 } from "../lib/content-access";
 import { documentTagCondition } from "../lib/document-list-query";
+import {
+	OPTIONAL_SEARCH_STATEMENT_TIMEOUT_MS,
+	shouldCapStatement,
+} from "../lib/statement-timeout";
 import type {
 	ChannelResult,
 	QueryPlan,
@@ -478,20 +482,6 @@ function clampLimit(value: number): number {
 	return Math.max(1, Math.min(1_000, Math.floor(value)));
 }
 
-// SHOW returns a duration with an integer value in its largest exact
-// unit. Preserve stricter operator settings and leave unknown forms alone.
-export function shouldCapVectorStatement(value: unknown): boolean {
-	if (value === "0") return true;
-	if (typeof value !== "string") return false;
-	const match = /^(\d+)(ms|s|min|h|d)$/.exec(value);
-	if (!match) return false;
-	const n = Number(match[1]);
-	if (n === 0) return true;
-	if (match[2] === "ms") return n > 1500;
-	if (match[2] === "s") return n > 1;
-	return true;
-}
-
 async function productionExecutor(
 	channel: SearchChannel,
 	ctx: TenantContext,
@@ -503,8 +493,12 @@ async function productionExecutor(
 		// stricter role limit. Lexical channels use separate transactions.
 		if (channel === "vector") {
 			const [setting] = await tx.execute(sql`SHOW statement_timeout`);
-			if (shouldCapVectorStatement(setting?.statement_timeout)) {
-				await tx.execute(sql`SET LOCAL statement_timeout = '1500ms'`);
+			if (shouldCapStatement(setting?.statement_timeout)) {
+				await tx.execute(
+					sql.raw(
+						`SET LOCAL statement_timeout = '${OPTIONAL_SEARCH_STATEMENT_TIMEOUT_MS}ms'`,
+					),
+				);
 			}
 		}
 		// For category keys, these short queries repeat per expansion variant.
