@@ -10,7 +10,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	// `frame-ancestors` is ignored in a CSP meta element by browsers. It must
 	// be delivered as a response header to protect the rendered application.
-	response.headers.set("Content-Security-Policy", "frame-ancestors 'none'");
+	response.headers.append("Content-Security-Policy", "frame-ancestors 'none'");
 	response.headers.set("X-Frame-Options", "DENY");
 	// HTML shells must not stick in the browser after a hashed-asset deploy.
 	// A cached `/login` document still pointing at `./_app/...` 404s CSS/JS

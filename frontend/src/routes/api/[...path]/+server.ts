@@ -77,7 +77,13 @@ async function proxy(
 			"content-type",
 			response.headers.get("content-type") || "application/json",
 		);
-		for (const name of ["retry-after", "x-ratelimit-remaining"]) {
+		for (const name of [
+			"retry-after",
+			"x-ratelimit-remaining",
+			"content-disposition",
+			"content-security-policy",
+			"x-content-type-options",
+		]) {
 			const value = response.headers.get(name);
 			if (value) responseHeaders.set(name, value);
 		}
