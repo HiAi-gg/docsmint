@@ -1,5 +1,6 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
+import { hasExpectedSignature } from "./attachment-media";
 
 export const REMOTE_IMAGE_MAX_BYTES = 25 * 1024 * 1024;
 const MAX_REDIRECTS = 3;
@@ -122,29 +123,6 @@ async function readBoundedBody(response: Response): Promise<Uint8Array> {
 		offset += chunk.byteLength;
 	}
 	return bytes;
-}
-
-function hasExpectedSignature(bytes: Uint8Array, contentType: string): boolean {
-	if (contentType === "image/jpeg")
-		return bytes.byteLength >= 2 && bytes[0] === 0xff && bytes[1] === 0xd8;
-	if (contentType === "image/png")
-		return (
-			bytes.byteLength >= 8 &&
-			bytes
-				.slice(0, 8)
-				.every(
-					(byte, index) =>
-						byte === [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a][index],
-				)
-		);
-	if (contentType === "image/gif") {
-		if (bytes.byteLength < 6) return false;
-		const signature = new TextDecoder().decode(bytes.slice(0, 6));
-		return signature === "GIF87a" || signature === "GIF89a";
-	}
-	if (contentType === "image/bmp")
-		return bytes.byteLength >= 2 && bytes[0] === 0x42 && bytes[1] === 0x4d;
-	return false;
 }
 
 export async function fetchRemoteImage(

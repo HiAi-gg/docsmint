@@ -12,6 +12,7 @@ import {
 import { createHealthRoutes } from "./api/routes/health";
 import { translateAccountPurgeFencedError } from "./lib/account-purge-fence";
 import { ensureApiKeyOwner } from "./lib/api-key-owner";
+import { ATTACHMENT_CSP } from "./lib/attachment-media";
 import { startAttachmentUploadCleanup } from "./lib/attachment-upload-cleanup";
 import { bindClientIp, proxyPeers } from "./lib/client-ip";
 import { config } from "./lib/config";
@@ -240,9 +241,15 @@ const app = new Elysia()
 		} else {
 			set.headers["X-Request-ID"] ??= crypto.randomUUID();
 		}
-		set.headers["Content-Security-Policy"] = CSP_POLICY;
+		// A raw attachment already carries its own sandbox and nosniff headers.
+		const attachmentPolicy =
+			responseValue instanceof Response &&
+			responseValue.headers.get("Content-Security-Policy") === ATTACHMENT_CSP;
+		if (!attachmentPolicy) {
+			set.headers["Content-Security-Policy"] = CSP_POLICY;
+			set.headers["X-Content-Type-Options"] = "nosniff";
+		}
 		set.headers["Strict-Transport-Security"] = HSTS_POLICY;
-		set.headers["X-Content-Type-Options"] = "nosniff";
 		set.headers["X-Frame-Options"] = "DENY";
 	})
 	.use(
