@@ -11,14 +11,14 @@ export function stripMarkdown(markdown: string): string {
 	// Inline code
 	text = text.replace(/`([^`]+)`/g, "$1");
 
-	// Images → drop entirely (alt text included); allow one level of nested parens in URLs
-	text = text.replace(/!\[([^\]]*)\]\((?:[^()\s]|\([^()]*\))*\)/g, "");
+	// Images → drop entirely (alt text included); allow nested parens and optional titles
+	text = text.replace(/!\[([^\]]*)\]\((?:[^()]|\([^()]*\))*\)/g, "");
 
 	// Truncated image markdown (no closing paren)
 	text = text.replace(/!\[[^\]]*\]\([^)]*$/g, "");
 
-	// Links → link text; allow one level of nested parens in URLs (e.g. Wikipedia links)
-	text = text.replace(/\[([^\]]*)\]\((?:[^()\s]|\([^()]*\))*\)/g, "$1");
+	// Links → link text; allow nested parens and optional titles (e.g. Wikipedia links)
+	text = text.replace(/\[([^\]]*)\]\((?:[^()]|\([^()]*\))*\)/g, "$1");
 
 	// Truncated link markdown (no closing paren)
 	text = text.replace(/\[[^\]]*\]\([^)]*$/g, "");
@@ -43,17 +43,8 @@ export function stripMarkdown(markdown: string): string {
 	// Horizontal rules
 	text = text.replace(/^[-*_]{3,}\s*$/gm, "");
 
-	// Markdown table separator rows (e.g. `| --- | :---: |`)
-	text = text.replace(/^[ \t]*\|?(?:[ \t]*:?-{3,}:?[ \t]*\|)+[ \t]*:?-{3,}:?[ \t]*\|?[ \t]*(?:\r?\n|$)/gm, "");
-
-	// Markdown table rows → cell text separated by spaces
-	text = text.replace(/^[ \t]*\|(.+)\|[ \t]*$/gm, (_match, row: string) =>
-		row
-			.split("|")
-			.map((cell) => cell.trim())
-			.filter(Boolean)
-			.join(" "),
-	);
+	// Markdown tables → cell text (handles 1-column tables and outer-pipe-less tables)
+	text = stripMarkdownTables(text);
 
 	// Unordered list markers + optional task checkboxes (`- [x] `, `- [ ] `)
 	text = text.replace(/^[\s]*[-*+]\s+(?:\[[ xX]\]\s+)?/gm, "");
@@ -68,4 +59,58 @@ export function stripMarkdown(markdown: string): string {
 	text = text.replace(/[^\S\n]+/g, " ");
 
 	return text.trim();
+}
+
+const PIPED_TABLE_SEP = /^[ \t]*\|(?:[ \t]*:?-{3,}:?[ \t]*\|)+[ \t]*$/;
+const BARE_TABLE_SEP =
+	/^[ \t]*:?-{3,}:?(?:[ \t]*\|[ \t]*:?-{3,}:?)+[ \t]*$/;
+
+function isTableSeparator(line: string): boolean {
+	return PIPED_TABLE_SEP.test(line) || BARE_TABLE_SEP.test(line);
+}
+
+function splitTableCells(line: string): string {
+	return line
+		.trim()
+		.replace(/^\|/, "")
+		.replace(/\|$/, "")
+		.split("|")
+		.map((cell) => cell.trim())
+		.filter(Boolean)
+		.join(" ");
+}
+
+function stripMarkdownTables(input: string): string {
+	const lines = input.split("\n");
+	const out: string[] = [];
+
+	for (let i = 0; i < lines.length; i++) {
+		const line = lines[i];
+		const next = lines[i + 1];
+		if (
+			next !== undefined &&
+			line.includes("|") &&
+			isTableSeparator(next)
+		) {
+			out.push(splitTableCells(line));
+			i += 2;
+			while (i < lines.length && lines[i].trim() !== "") {
+				if (!lines[i].includes("|")) break;
+				out.push(splitTableCells(lines[i]));
+				i++;
+			}
+			i--;
+			continue;
+		}
+		if (PIPED_TABLE_SEP.test(line)) {
+			continue;
+		}
+		if (/^[ \t]*\|(.+)\|[ \t]*$/.test(line)) {
+			out.push(splitTableCells(line));
+			continue;
+		}
+		out.push(line);
+	}
+
+	return out.join("\n");
 }

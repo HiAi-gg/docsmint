@@ -27,5 +27,18 @@ describe("stripMarkdown", () => {
 			),
 		).toBe("Name Role\nAlice Admin\nBob User");
 		expect(stripMarkdown("![alt](https://example.com/img_(1).png)")).toBe("");
+		expect(
+			stripMarkdown('[docs](https://example.com "Title")'),
+		).toBe("docs");
+		expect(
+			stripMarkdown('![logo](https://example.com/logo.png "Title")'),
+		).toBe("");
+		expect(
+			stripMarkdown("| Name |\n| --- |\n| Alice |"),
+		).toBe("Name\nAlice");
+		expect(
+			stripMarkdown("Name | Role\n--- | ---\nAlice | Admin"),
+		).toBe("Name Role\nAlice Admin");
+		expect(stripMarkdown("a | b")).toBe("a | b");
 	});
 });
