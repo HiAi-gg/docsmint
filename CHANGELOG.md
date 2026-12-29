@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Ship four text-only agent skills: `docsmint`, `docsmint-self-host`, `docsmint-agent-memory` and `docsmint-doc-upkeep`. Install them with `npx skills add HiAi-gg/docsmint`. The first replaces `docsmint-document-manager`; remove the old one if you installed it.
+
 ## [2.2.19] - 2026-12-28
 
 - Resolve category folders once per document list or count query, including cursor pages.
