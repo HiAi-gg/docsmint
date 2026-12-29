@@ -30,8 +30,11 @@ so your installation needs a public HTTPS address.
    **Add → Add custom connector**. On Team and Enterprise plans, an owner does this
    in the organization settings.
 2. Enter `https://docs.example.com/mcp`.
-3. Choose **No sign-in** and add a request header named `Authorization` with the
-   value `Bearer <key>`.
+3. If the dialog offers **API key**, select it and configure the key to be
+   sent as an `Authorization` header using the Bearer scheme.
+   If **API key** is absent, choose **No sign-in**, open **Request headers**
+   (under **Advanced** in some versions), and set `Authorization` to
+   `Bearer <key>`. The server still requires the key.
 
 On Team and Enterprise plans, everyone who uses the connector shares this key, so
 create a category key with only the permissions they need. Claude's
@@ -40,7 +43,8 @@ describes the dialog in detail.
 
 ## ChatGPT
 
-**ChatGPT desktop app and Codex** share one configuration:
+**ChatGPT desktop app and Codex** [share MCP settings](https://developers.openai.com/codex/mcp/)
+when they use the same Codex host. Configure the key on that host:
 
 ```bash
 codex mcp add docsmint --url https://docs.example.com/mcp \
@@ -48,7 +52,8 @@ codex mcp add docsmint --url https://docs.example.com/mcp \
 ```
 
 An app started from the desktop may not see variables set in your terminal. In that
-case, put the header in `~/.codex/config.toml` and keep that file private:
+case, prefer setting the environment variable for the app. If you put a header
+in `~/.codex/config.toml` instead, keep that file private and out of version control:
 
 ```toml
 [mcp_servers.docsmint]
