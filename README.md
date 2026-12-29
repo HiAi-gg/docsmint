@@ -134,7 +134,7 @@ stdio bridge. It needs Bun 1.4.4 or later:
   "mcpServers": {
     "docsmint": {
       "command": "npx",
-      "args": ["--yes", "--package", "@hiai-gg/docsmint@2.2.19", "docsmint-mcp"],
+      "args": ["--yes", "--package", "@hiai-gg/docsmint@2.2.20", "docsmint-mcp"],
       "env": {
         "HIAI_DOCS_URL": "http://localhost:50700",
         "HIAI_DOCS_API_KEY": "your-global-or-category-key"
@@ -299,9 +299,9 @@ and Apache AGE, Redis, and SeaweedFS for files.
 
 ## What's new
 
-Version 2.2.19 speeds up large category listings and adds the first regression
-tests from community contributors. See the
-[release notes](docs/release/v2.2.19-notes.md) and the [changelog](CHANGELOG.md).
+Version 2.2.20 improves attachment safety, document previews and terminal
+tables for multilingual workspaces. See the
+[release notes](docs/release/v2.2.20-notes.md) and the [changelog](CHANGELOG.md).
 
 ## Contributing
 
