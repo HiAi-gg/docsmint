@@ -140,7 +140,7 @@ beforeEach(() => {
   getStorageMockState().getObjectShouldThrow = false;
   getStorageMockState().objectBytes.set(
     STORAGE_KEY,
-    Buffer.from([0x89, 0x50, 0x4e, 0x47]),
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10]),
   );
 });
 
@@ -191,7 +191,7 @@ describe("GET /api/attachments/:id/raw — auth gate", () => {
     );
     expect(res.status).toBe(200);
     expect(res.contentType).toBe("image/png");
-    expect(Array.from(res.bytes)).toEqual([0x89, 0x50, 0x4e, 0x47]);
+    expect(Array.from(res.bytes)).toEqual([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10]);
   });
 
   it("returns 403 for a different authenticated user", async () => {
@@ -254,7 +254,7 @@ describe("GET /api/attachments/:id/raw — share-token path", () => {
 		});
 
 		expect(res.status).toBe(200);
-		expect(Array.from(res.bytes)).toEqual([0x89, 0x50, 0x4e, 0x47]);
+		expect(Array.from(res.bytes)).toEqual([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10]);
 	});
 
   it("returns 200 when the share token targets this document directly", async () => {
@@ -406,6 +406,33 @@ describe("GET /api/attachments/:id/raw — share-token path", () => {
 });
 
 describe("GET /api/attachments/:id/raw — streaming", () => {
+  it("only renders verified raster bytes inline", async () => {
+    seedAttachment();
+    const res = await app.handle(new Request(`http://localhost/api/attachments/${ATTACHMENT_ID}/raw`, {headers:ownerHeaders()}));
+    expect(res.headers.get("content-disposition")).toBe("inline");
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(res.headers.get("content-security-policy")).toContain("sandbox");
+  });
+
+  it("forces legacy formats and mismatched bytes to download for owners and shared readers", async () => {
+    seedShareLink({ id: "legacy", token: "legacy-share-link", documentId: DOC_ID });
+    for (const mimeType of ["image/svg+xml", "image/png", "image/png; charset=utf-8", "text/html"]) {
+      seedAttachment({mimeType});
+      const data = Buffer.from("plain sample");
+      getStorageMockState().objectBytes.set(STORAGE_KEY, data);
+      for (const headers of [ownerHeaders(), {...noAuthHeaders(), "x-share-token":"legacy-share-link"}]) {
+        const res = await app.handle(new Request(`http://localhost/api/attachments/${ATTACHMENT_ID}/raw`, {headers}));
+        expect(res.status).toBe(200);
+        expect(res.headers.get("content-type")).toBe("application/octet-stream");
+        expect(res.headers.get("content-disposition")).toBe("attachment");
+        expect(res.headers.get("content-security-policy")).toContain("sandbox");
+        expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+        expect(res.headers.get("cache-control")).toContain("no-store");
+        expect(Buffer.from(await res.arrayBuffer())).toEqual(data);
+      }
+    }
+  });
+
   it("returns a private-cache Response so caches don't share auth-gated bytes across users", async () => {
     seedAttachment();
     const res = await request(app, `/api/attachments/${ATTACHMENT_ID}/raw`, {

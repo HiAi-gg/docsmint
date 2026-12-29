@@ -373,6 +373,24 @@ describe("POST /api/documents/:id/attachments/confirm", () => {
 		expect(getState().pendingAttachmentUploads.size).toBe(1);
 	});
 
+	it("keeps a failed prefix read retryable and rejects mismatched bytes before commit", async () => {
+		const documentId = seedOwnedDocument();
+		const { key, uploadToken } = await admitUpload(documentId);
+		const storage = getStorageMockState();
+		storage.storedSizes.set(key, 1024);
+		storage.objectBytes.set(key, Buffer.from("plain sample"));
+		const confirm = () =>
+			request(app, `/api/documents/${documentId}/attachments/confirm`, {
+				method: "POST",
+				headers: ownerHeaders(),
+				body: JSON.stringify(confirmBody({ documentId, key, uploadToken })),
+			});
+		storage.getObjectShouldThrow = true;
+		expect((await confirm()).status).toBe(503);
+		expect((await confirm()).status).toBe(422);
+		expect(getState().attachments.size).toBe(0);
+	});
+
 	it("returns 201 and inserts a row on happy path", async () => {
 		const docId = seedOwnedDocument();
 		const admission = await admitUpload(docId, presignBody({ size: 4096 }));
@@ -381,6 +399,10 @@ describe("POST /api/documents/:id/attachments/confirm", () => {
 		// realistic size — in production this would have been written by
 		// the PUT that landed just before this confirm call.
 		getStorageMockState().storedSizes.set(key, 4096);
+		getStorageMockState().objectBytes.set(
+			key,
+			Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13]),
+		);
 
 		const res = await request(
 			app,
@@ -667,9 +689,13 @@ describe("POST /api/documents/:id/attachments legacy upload", () => {
 		const form = new FormData();
 		form.set(
 			"file",
-			new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], "upload.png", {
-				type: "image/png",
-			}),
+			new File(
+				[new Uint8Array([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10])],
+				"upload.png",
+				{
+					type: "image/png",
+				},
+			),
 		);
 
 		const res = await request(app, `/api/documents/${docId}/attachments`, {
@@ -685,4 +711,40 @@ describe("POST /api/documents/:id/attachments legacy upload", () => {
 		expect(storage.removedKeys.at(-1)).toStartWith(`${OWNER_ID}/${docId}/`);
 		expect(getState().attachments.size).toBe(0);
 	});
+});
+
+it("restricts direct and multipart uploads to supported raster formats", async () => {
+	const docId = seedOwnedDocument();
+	const base = `/api/documents/${docId}/attachments`;
+	for (const contentType of [
+		"image/svg+xml",
+		"image/unknown",
+		"image/png; charset=utf-8",
+	]) {
+		const result = await request(app, base + "/presign", {
+			method: "POST",
+			headers: ownerHeaders(),
+			body: JSON.stringify(presignBody({ contentType })),
+		});
+		expect(result.status).toBe(415);
+	}
+	for (const type of ["image/svg+xml", "image/png"]) {
+		const form = new FormData();
+		form.set(
+			"file",
+			new File(
+				["plain sample"],
+				type === "image/png" ? "example.png" : "example.svg",
+				{ type },
+			),
+		);
+		const res = await request(app, base, {
+			method: "POST",
+			headers: { authorization: ownerHeaders().authorization },
+			body: form,
+		});
+		expect(res.status).toBe(type === "image/png" ? 422 : 415);
+	}
+	expect(getState().pendingAttachmentUploads.size).toBe(0);
+	expect(getState().attachments.size).toBe(0);
 });

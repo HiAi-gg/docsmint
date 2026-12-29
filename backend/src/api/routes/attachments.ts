@@ -23,6 +23,11 @@ import {
 	isAccountPurgeFencedError,
 } from "../../lib/account-purge-fence";
 import {
+	attachmentResponseHeaders,
+	hasExpectedSignature,
+	isAttachmentImage,
+} from "../../lib/attachment-media";
+import {
 	activateAttachmentStorageCleanup,
 	drainExactAttachmentStorageCleanup,
 	stageAttachmentStorageCleanup,
@@ -49,6 +54,7 @@ import {
 	normalizeAttachmentImage,
 	pendingWebpAttachmentKey,
 	prepareAttachmentWebp,
+	readAttachmentImageSource,
 } from "../../lib/attachment-webp";
 import { verifiedClientIp } from "../../lib/client-ip";
 import { config } from "../../lib/config";
@@ -457,9 +463,9 @@ export const attachmentRoutes = new Elysia({ prefix: "/api" })
 				set.status = 400;
 				return { error: "filename must be a non-empty string ≤ 255 chars" };
 			}
-			if (!contentType.startsWith("image/")) {
+			if (!isAttachmentImage(contentType)) {
 				set.status = 415;
-				return { error: "Only image files are allowed" };
+				return { error: "Only supported raster image files are allowed" };
 			}
 			if (!Number.isFinite(size) || size <= 0) {
 				set.status = 400;
@@ -940,7 +946,7 @@ export const attachmentRoutes = new Elysia({ prefix: "/api" })
 					return { error: "filename does not match the admitted upload" };
 				}
 				if (
-					!contentType.startsWith("image/") ||
+					!isAttachmentImage(contentType) ||
 					contentType !== claimed.mimeType
 				) {
 					set.status = 415;
@@ -1065,6 +1071,36 @@ export const attachmentRoutes = new Elysia({ prefix: "/api" })
 							error:
 								"Image processing is temporarily unavailable; retry confirmation",
 						};
+					}
+				} else {
+					// When conversion is disabled inspect just the signature, not a second
+					// full copy of every direct upload. Keep storage failures retryable.
+					let prefix: Buffer;
+					try {
+						const probe = await storage.send(
+							new GetObjectCommand({
+								Bucket: BUCKET,
+								Key: key,
+								Range: "bytes=0-11",
+							}),
+						);
+						if (!probe.Body) throw new Error("Missing image prefix");
+						prefix = await readAttachmentImageSource(
+							probe.Body as AsyncIterable<Uint8Array>,
+							Math.min(storedSize, 12),
+							12,
+						);
+					} catch {
+						abandonRejectedConfirm = false;
+						set.status = 503;
+						set.headers["Retry-After"] = "1";
+						return {
+							error: "Image verification unavailable; retry confirmation",
+						};
+					}
+					if (!hasExpectedSignature(prefix, claimed.mimeType)) {
+						set.status = 422;
+						return { error: "Image bytes do not match the declared type" };
 					}
 				}
 				if (admission && quotaContext && claimed.quotaReservationId) {
@@ -1299,14 +1335,14 @@ export const attachmentRoutes = new Elysia({ prefix: "/api" })
 			return { error: "Failed to parse form data" };
 		}
 
-		if (!file) {
+		if (!(file instanceof File)) {
 			set.status = 400;
 			return { error: "No file provided" };
 		}
 
-		if (!file.type.startsWith("image/")) {
+		if (!isAttachmentImage(file.type)) {
 			set.status = 415;
-			return { error: "Only image files are allowed" };
+			return { error: "Only supported raster image files are allowed" };
 		}
 
 		if (file.size > LEGACY_MAX_FILE_SIZE) {
@@ -1317,6 +1353,10 @@ export const attachmentRoutes = new Elysia({ prefix: "/api" })
 		}
 
 		const source = Buffer.from(await file.arrayBuffer());
+		if (!hasExpectedSignature(source, file.type)) {
+			set.status = 422;
+			return { error: "Image bytes do not match the declared type" };
+		}
 		let image: { bytes: Buffer; mimeType: string; filename: string } = {
 			bytes: source,
 			mimeType: file.type,
@@ -1906,16 +1946,7 @@ export const attachmentRoutes = new Elysia({ prefix: "/api" })
 			);
 			const buffer = await readStorageBody(response.Body);
 			return new Response(new Uint8Array(buffer), {
-				headers: {
-					"Content-Type": row.mimeType,
-					// `private` so shared caches (CDNs, proxies) cannot
-					// serve the auth-gated bytes to a different user
-					// hitting the same URL. The UUID is unique per
-					// attachment so `immutable` would also be safe, but
-					// `private` first signals that the response varies
-					// per authenticated caller.
-					"Cache-Control": "private, max-age=3600, immutable",
-				},
+				headers: attachmentResponseHeaders(buffer, row.mimeType),
 			});
 		} catch (err) {
 			logger.error({ err }, "Failed to stream attachment");
