@@ -3,7 +3,7 @@
  * Intended for preview snippets — not a full markdown-to-text converter.
  */
 export function stripMarkdown(markdown: string): string {
-	let text = markdown;
+	let text = markdown.replace(/\r\n?/g, "\n");
 
 	// Fenced code blocks → content (strip ``` fences)
 	text = text.replace(/^```[\s\S]*?\n([\s\S]*?)^```/gm, "$1");
@@ -23,13 +23,22 @@ export function stripMarkdown(markdown: string): string {
 	// Truncated link markdown (no closing paren)
 	text = text.replace(/\[[^\]]*\]\([^)]*$/g, "");
 
+	// Strip rules before emphasis can turn a line of three markers into one.
+	text = text.replace(/^[ \t]*(?:-{3,}|\*{3,}|_{3,})[ \t]*$/gm, "");
+
 	// Bold (both flavors); underscores only at word boundaries so snake_case stays intact
 	text = text.replace(/\*\*(\S(?:[\s\S]*?\S)?)\*\*/g, "$1");
-	text = text.replace(/(?<![\p{L}\p{N}_])__(\S(?:[\s\S]*?\S)?)__(?![\p{L}\p{N}_])/gu, "$1");
+	text = text.replace(
+		/(?<![\p{L}\p{N}_])__(\S(?:[\s\S]*?\S)?)__(?![\p{L}\p{N}_])/gu,
+		"$1",
+	);
 
 	// Italic (both flavors); avoid matching math like `2 * 3 * 4` or identifiers like `my_var_name`
 	text = text.replace(/(?<!\*)\*(\S(?:[^*]*?\S)?)\*(?!\*)/g, "$1");
-	text = text.replace(/(?<![\p{L}\p{N}_])_(\S(?:[^_]*?\S)?)_(?![\p{L}\p{N}_])/gu, "$1");
+	text = text.replace(
+		/(?<![\p{L}\p{N}_])_(\S(?:[^_]*?\S)?)_(?![\p{L}\p{N}_])/gu,
+		"$1",
+	);
 
 	// Strikethrough
 	text = text.replace(/~~([^~]+)~~/g, "$1");
@@ -39,9 +48,6 @@ export function stripMarkdown(markdown: string): string {
 
 	// Blockquotes: strip one or more leading > markers (e.g. `> > nested`)
 	text = text.replace(/^(?:>\s*)+/gm, "");
-
-	// Horizontal rules
-	text = text.replace(/^[-*_]{3,}\s*$/gm, "");
 
 	// Markdown tables → cell text (handles 1-column tables and outer-pipe-less tables)
 	text = stripMarkdownTables(text);
@@ -62,8 +68,7 @@ export function stripMarkdown(markdown: string): string {
 }
 
 const PIPED_TABLE_SEP = /^[ \t]*\|(?:[ \t]*:?-{3,}:?[ \t]*\|)+[ \t]*$/;
-const BARE_TABLE_SEP =
-	/^[ \t]*:?-{3,}:?(?:[ \t]*\|[ \t]*:?-{3,}:?)+[ \t]*$/;
+const BARE_TABLE_SEP = /^[ \t]*:?-{3,}:?(?:[ \t]*\|[ \t]*:?-{3,}:?)+[ \t]*$/;
 
 function isTableSeparator(line: string): boolean {
 	return PIPED_TABLE_SEP.test(line) || BARE_TABLE_SEP.test(line);
@@ -87,11 +92,7 @@ function stripMarkdownTables(input: string): string {
 	for (let i = 0; i < lines.length; i++) {
 		const line = lines[i];
 		const next = lines[i + 1];
-		if (
-			next !== undefined &&
-			line.includes("|") &&
-			isTableSeparator(next)
-		) {
+		if (next !== undefined && line.includes("|") && isTableSeparator(next)) {
 			out.push(splitTableCells(line));
 			i += 2;
 			while (i < lines.length && lines[i].trim() !== "") {
@@ -102,14 +103,8 @@ function stripMarkdownTables(input: string): string {
 			i--;
 			continue;
 		}
-		if (PIPED_TABLE_SEP.test(line)) {
-			continue;
-		}
-		if (/^[ \t]*\|(.+)\|[ \t]*$/.test(line)) {
-			out.push(splitTableCells(line));
-			continue;
-		}
-		out.push(line);
+		// Excerpts can start at the separator when the header is clipped.
+		if (!PIPED_TABLE_SEP.test(line)) out.push(line);
 	}
 
 	return out.join("\n");

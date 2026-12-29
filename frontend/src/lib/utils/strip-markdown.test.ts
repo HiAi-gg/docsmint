@@ -27,18 +27,33 @@ describe("stripMarkdown", () => {
 			),
 		).toBe("Name Role\nAlice Admin\nBob User");
 		expect(stripMarkdown("![alt](https://example.com/img_(1).png)")).toBe("");
-		expect(
-			stripMarkdown('[docs](https://example.com "Title")'),
-		).toBe("docs");
-		expect(
-			stripMarkdown('![logo](https://example.com/logo.png "Title")'),
-		).toBe("");
-		expect(
-			stripMarkdown("| Name |\n| --- |\n| Alice |"),
-		).toBe("Name\nAlice");
-		expect(
-			stripMarkdown("Name | Role\n--- | ---\nAlice | Admin"),
-		).toBe("Name Role\nAlice Admin");
+		expect(stripMarkdown('[docs](https://example.com "Title")')).toBe("docs");
+		expect(stripMarkdown('![logo](https://example.com/logo.png "Title")')).toBe(
+			"",
+		);
+		expect(stripMarkdown("| Name |\n| --- |\n| Alice |")).toBe("Name\nAlice");
+		expect(stripMarkdown("Name | Role\n--- | ---\nAlice | Admin")).toBe(
+			"Name Role\nAlice Admin",
+		);
+		expect(stripMarkdown("| --- |")).toBe("");
 		expect(stripMarkdown("a | b")).toBe("a | b");
+	});
+
+	test("recognizes tables pasted with Windows line endings", () => {
+		expect(
+			stripMarkdown("Name | Role\r\n--- | ---\r\nAlice | Admin\r\n\r\nNext"),
+		).toBe("Name Role\nAlice Admin\n\nNext");
+		expect(stripMarkdown("| Name |\r\n| --- |\r\n| Alice |")).toBe(
+			"Name\nAlice",
+		);
+	});
+
+	test("preserves literal pipes outside tables and strips horizontal rules before emphasis", () => {
+		expect(stripMarkdown("|x| + |y|")).toBe("|x| + |y|");
+		expect(stripMarkdown("|x|\n\n| Name |\n| --- |\n| Alice |\n\na | b")).toBe(
+			"|x|\n\nName\nAlice\n\na | b",
+		);
+		expect(stripMarkdown("***")).toBe("");
+		expect(stripMarkdown("___")).toBe("");
 	});
 });
