@@ -86,6 +86,8 @@ const embeddingVector = [1, ...Array.from({ length: 1023 }, () => 0)];
 const embeddingVectorLiteral = `[${embeddingVector.join(",")}]`;
 
 const suffix = crypto.randomUUID();
+const contractPng =
+	"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
 const ids = {
 	actorA: crypto.randomUUID(),
 	actorB: crypto.randomUUID(),
@@ -1297,10 +1299,7 @@ describe("live category-scoped public surfaces", () => {
 			retries: 1,
 			requestContext: { workspaceAssertion: assertion },
 		});
-		const bytes = new Uint8Array([
-			0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x54, 0x41, 0x53,
-			0x4b, 0x32,
-		]);
+		const bytes = Uint8Array.from(Buffer.from(contractPng, "base64"));
 		const filename = `task2-contract-${suffix}.png`;
 		const presigned = await docs.presignAttachment(ids.docDirectA, {
 			filename,
@@ -1330,6 +1329,9 @@ describe("live category-scoped public surfaces", () => {
 			attachmentId = attachment.id;
 			const raw = await requestWithAssertion(attachment.url, assertion);
 			expect(raw.status).toBe(200);
+			expect(raw.headers.get("content-type")).toBe("image/png");
+			expect(raw.headers.get("content-disposition")).toBe("inline");
+			expect(raw.headers.get("x-content-type-options")).toBe("nosniff");
 			expect(new Uint8Array(await raw.arrayBuffer())).toEqual(bytes);
 		} finally {
 			await cleanupContractUpload(docs, uploadedObjectKey, attachmentId);
@@ -1636,7 +1638,7 @@ describe("live category-scoped public surfaces", () => {
 				),
 			},
 		});
-		const bytes = new TextEncoder().encode(`peer confirmed ${suffix}`);
+		const bytes = Uint8Array.from(Buffer.from(contractPng, "base64"));
 		const filename = `peer-confirmed-${suffix}.png`;
 		const presigned = await docs.presignAttachment(ids.docDirectA, {
 			filename,
@@ -1885,7 +1887,7 @@ describe("live category-scoped public surfaces", () => {
 					documentId: disposableTagDocument,
 					filename: "mcp-contract.png",
 					mimeType: "image/png",
-					contentBase64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aCdwAAAAASUVORK5CYII=",
+					contentBase64: contractPng,
 				},
 				requests: 2,
 			},
