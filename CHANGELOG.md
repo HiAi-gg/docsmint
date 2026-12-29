@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [2.2.20] - 2026-12-29
+
+- Restrict inline attachment previews to recognized raster images. Existing unsupported files download with the same access checks. Upgrade self-hosted installations promptly.
+- Preserve identifiers and arithmetic in document cards and strip Markdown tables, task markers and link titles. Align CLI output for wide characters.
+- Restore installation from the browser and update the connection guides.
+
 - Ship four text-only agent skills: `docsmint`, `docsmint-self-host`, `docsmint-agent-memory` and `docsmint-doc-upkeep`. Install them with `npx skills add HiAi-gg/docsmint`. The first replaces `docsmint-document-manager`; remove the old one if you installed it.
 
 ## [2.2.19] - 2026-12-28
@@ -197,6 +203,12 @@ Fix the SvelteKit 3 PWA worker output directory so adapter-node serves `/sw.js` 
 - Update the MCP server/client SDK to 2.3.0 and patch Vite, ProseMirror view and source-map-js audit findings without disabling release gates.
 
 ## [Unreleased]
+
+## [2.2.20] - 2026-12-29
+
+- Restrict inline attachment previews to recognized raster images. Existing unsupported files download with the same access checks. Upgrade self-hosted installations promptly.
+- Preserve identifiers and arithmetic in document cards and strip Markdown tables, task markers and link titles. Align CLI output for wide characters.
+- Restore installation from the browser and update the connection guides.
 
 ## [1.0.2] - 2026-09-28
 
