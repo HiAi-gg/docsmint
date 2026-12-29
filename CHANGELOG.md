@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [2.2.21] - 2026-12-30
+
 - Read graph neighbors with indexed one-hop SQL. The previous Cypher path search copied the whole graph into the memory of every database connection and could exhaust PostgreSQL under concurrent searches. Results are unchanged.
 - Cancel graph reads after 1.5 seconds so that direct matches are returned without them.
 
