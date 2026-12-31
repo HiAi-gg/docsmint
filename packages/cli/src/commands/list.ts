@@ -7,7 +7,7 @@
 
 import type { Command } from "commander";
 import { client, type HiaiDocsClient } from "../client.js";
-import { formatError, renderTable } from "../format.js";
+import { formatError, renderTable, writeJsonPage } from "../format.js";
 
 export function registerList(program: Command, _getClient: () => HiaiDocsClient) {
 	program
@@ -34,7 +34,7 @@ export function registerList(program: Command, _getClient: () => HiaiDocsClient)
 						limit: opts.limit,
 					});
 					if (opts.json) {
-						process.stdout.write(`${JSON.stringify(res, null, 2)}\n`);
+						writeJsonPage(res);
 						return;
 					}
 					if (res.items.length === 0) {

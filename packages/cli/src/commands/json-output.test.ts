@@ -31,7 +31,8 @@ afterEach(() => {
 });
 
 async function run(args: string[], body: unknown, status = 200): Promise<void> {
-	globalThis.fetch = (async () => Response.json(body, { status })) as unknown as typeof fetch;
+	const response = () => (body instanceof Response ? body.clone() : Response.json(body, { status }));
+	globalThis.fetch = (async () => response()) as unknown as typeof fetch;
 	const program = new Command();
 	registerList(program, () => client);
 	registerSearch(program, () => client);
@@ -70,6 +71,11 @@ describe("--json", () => {
 			expect(stderr).toBe("");
 		});
 
+		test(`${name} keeps extra response fields`, async () => {
+			await run([...args, "--json"], { ...response, extra: 1 });
+			expect(JSON.parse(stdout)).toEqual({ ...response, extra: 1 });
+		});
+
 		test(`${name} prints the API response when there are no results`, async () => {
 			await run([...args, "--json"], empty);
 			expect(JSON.parse(stdout)).toEqual(empty);
@@ -81,6 +87,21 @@ describe("--json", () => {
 			expect(stderr).toContain("Unauthorized");
 			expect(process.exitCode).toBe(1);
 		});
+
+		for (const [kind, body, contentType] of [
+			["malformed JSON", '{"items":', "application/json"],
+			["a non-JSON page", "<html>Sign in</html>", "text/html"],
+			["JSON without items", '{"ok":true}', "application/json"],
+		] as const) {
+			test(`${name} rejects a 200 with ${kind}`, async () => {
+				const headers = { "content-type": contentType };
+				await run([...args, "--json"], new Response(body, { headers }));
+				expect(stdout).toBe("");
+				expect(stderr).toContain("Unexpected response");
+				expect(stderr).not.toContain(body);
+				expect(process.exitCode).toBe(1);
+			});
+		}
 
 		test(`${name} without the flag still prints text`, async () => {
 			await run([...args], response);

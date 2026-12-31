@@ -191,4 +191,12 @@ export function formatError(err: unknown): string {
 	return `${red("Error:")} ${String(err)}`;
 }
 
+/** Print a list or search response as JSON. A 200 that isn't one (sign-in page, cut-off body) throws. */
+export function writeJsonPage(page: { items: unknown[] } | null): void {
+	if (!Array.isArray(page?.items)) {
+		throw new Error("Unexpected response from the server: no items list.");
+	}
+	process.stdout.write(`${JSON.stringify(page, null, 2)}\n`);
+}
+
 import { HiaiDocsError } from "./client.js";
