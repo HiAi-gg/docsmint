@@ -7,7 +7,7 @@
 
 import type { Command } from "commander";
 import { client, type HiaiDocsClient } from "../client.js";
-import { formatError, renderTable } from "../format.js";
+import { formatError, renderTable, writeJsonPage } from "../format.js";
 
 export function registerSearch(program: Command, _getClient: () => HiaiDocsClient) {
 	program
@@ -16,7 +16,8 @@ export function registerSearch(program: Command, _getClient: () => HiaiDocsClien
 		.option("-l, --limit <n>", "Max results (1-100)", (v) => Number.parseInt(v, 10))
 		.option("-f, --folder <uuid>", "Restrict to a folder")
 		.option("-t, --tags <list>", "Comma-separated tag names")
-		.action(async (query: string, opts: { limit?: number; folder?: string; tags?: string }) => {
+		.option("--json", "Print the API response as JSON")
+		.action(async (query: string, opts: { limit?: number; folder?: string; tags?: string; json?: boolean }) => {
 			try {
 				const tags = opts.tags
 					? opts.tags
@@ -30,6 +31,10 @@ export function registerSearch(program: Command, _getClient: () => HiaiDocsClien
 					tags,
 					limit: opts.limit,
 				});
+				if (opts.json) {
+					writeJsonPage(res);
+					return;
+				}
 				if (res.items.length === 0) {
 					process.stdout.write("No matches.\n");
 					return;

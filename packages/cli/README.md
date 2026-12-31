@@ -40,12 +40,12 @@ Use a global key for all owner content or a category key for least-privilege acc
 ## Commands
 
 ```text
-list [--folder UUID] [--tag UUID] [--page N] [--limit N]
+list [--folder UUID] [--tag UUID] [--page N] [--limit N] [--json]
 read ID
 create --title TITLE [--content MARKDOWN] [--folder UUID]
 update ID [--title TITLE] [--content MARKDOWN] [--folder UUID]
 delete ID [--yes]
-search QUERY [--limit N] [--folder UUID] [--tags a,b]
+search QUERY [--limit N] [--folder UUID] [--tags a,b] [--json]
 snapshot ID --name LABEL [--description TEXT]
 history ID [--snapshots-only]
 restore ID --version VERSION_ID
@@ -57,6 +57,12 @@ init --url URL --key KEY
 ```
 
 The CLI routes through the public REST API. Snapshot creation uses `/api/documents/:id/versions`; export uses `/api/documents/:id/export` and returns Markdown.
+
+`list` and `search` take `--json` to print the API response as JSON for scripts. Errors still go to standard error with a non-zero exit code:
+
+```bash
+docsmint search "release checklist" --json | jq -r '.items[0].id'
+```
 
 ## Development
 

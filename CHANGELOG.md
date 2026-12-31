@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add `--json` to `docsmint list` and `docsmint search` to print the API response for scripts.
+
 ## [2.2.21] - 2026-12-30
 
 - Read graph neighbors with indexed one-hop SQL. The previous Cypher path search copied the whole graph into the memory of every database connection and could exhaust PostgreSQL under concurrent searches. Results are unchanged.
