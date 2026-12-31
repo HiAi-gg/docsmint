@@ -17,8 +17,15 @@ export function registerList(program: Command, _getClient: () => HiaiDocsClient)
 		.option("-t, --tag <uuid>", "Filter by tag id")
 		.option("-p, --page <n>", "Page number", (v) => Number.parseInt(v, 10))
 		.option("-l, --limit <n>", "Items per page (1-100)", (v) => Number.parseInt(v, 10))
+		.option("--json", "Print the API response as JSON")
 		.action(
-			async (opts: { folder?: string; tag?: string; page?: number; limit?: number }) => {
+			async (opts: {
+				folder?: string;
+				tag?: string;
+				page?: number;
+				limit?: number;
+				json?: boolean;
+			}) => {
 				try {
 					const res = await client.listDocuments({
 						folderId: opts.folder,
@@ -26,6 +33,10 @@ export function registerList(program: Command, _getClient: () => HiaiDocsClient)
 						page: opts.page,
 						limit: opts.limit,
 					});
+					if (opts.json) {
+						process.stdout.write(`${JSON.stringify(res, null, 2)}\n`);
+						return;
+					}
 					if (res.items.length === 0) {
 						process.stdout.write("No documents.\n");
 						return;
