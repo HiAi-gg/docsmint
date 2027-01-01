@@ -72,7 +72,7 @@ $effect(() => {
 	registerShortcut({
 		id: "share-dialog-escape",
 		keys: "escape",
-		description: "Close share dialog",
+		description: m.share_close_dialog(),
 		scope: "dialog",
 		enabled: open,
 		overrideInput: true,
@@ -169,15 +169,15 @@ function close() {
 
       {#if !shareUrl}
 	        <div class="space-y-4">
-	          <div class="grid {availableAccessModes.length === 1 ? 'grid-cols-1' : 'grid-cols-2'} gap-2 rounded-lg bg-muted p-1" aria-label="Share access mode">
+	          <div class="grid {availableAccessModes.length === 1 ? 'grid-cols-1' : 'grid-cols-2'} gap-2 rounded-lg bg-muted p-1" aria-label={m.share_access_mode_aria()}>
 	            {#each availableAccessModes as mode}
-	              <button type="button" onclick={() => { accessMode = mode; if (mode === "public") { guests = []; allowPasswordFallback = false; } }} class="rounded-md px-3 py-2 text-sm font-medium {accessMode === mode ? 'bg-background shadow-sm' : 'text-muted-foreground'}">{mode === "public" ? "Public link" : "Specific people"}</button>
+	              <button type="button" onclick={() => { accessMode = mode; if (mode === "public") { guests = []; allowPasswordFallback = false; } }} class="rounded-md px-3 py-2 text-sm font-medium {accessMode === mode ? 'bg-background shadow-sm' : 'text-muted-foreground'}">{mode === "public" ? m.share_access_public() : m.share_access_restricted()}</button>
 	            {/each}
 	          </div>
 	          <p class="rounded-md border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
 	            {accessMode === "public"
-	              ? "Anyone with this link can view the document. The link may be forwarded."
-	              : "Only invited email addresses can comment or edit. A password fallback, when enabled, grants view-only access."}
+	              ? m.share_access_public_description()
+	              : m.share_access_restricted_description()}
 	          </p>
 	          <div class="flex items-center justify-between">
             <span class="text-sm font-medium">{m.share_password_protection()}</span>
@@ -196,7 +196,7 @@ function close() {
 	            {#if accessMode === "restricted"}
 	              <label class="flex items-start gap-2 text-xs text-muted-foreground">
 	                <input type="checkbox" bind:checked={allowPasswordFallback} class="mt-0.5" />
-	                Allow anyone with the password to view. Commenting and editing still require an invited account.
+	                {m.share_password_fallback_description()}
 	              </label>
 	            {/if}
 	          {/if}
@@ -219,7 +219,7 @@ function close() {
 	          {#if accessMode === "restricted"}<div class="space-y-2">
 	            <span class="text-sm font-medium">{m.share_guest_access()}</span>
 	            <div class="flex gap-2">
-	              <input type="email" bind:value={guestEmail} placeholder="guest@email.com" onkeydown={(e) => { if (e.key === "Enter") { e.preventDefault(); addGuest(); } }} class="flex h-9 flex-1 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
+	              <input type="email" bind:value={guestEmail} placeholder={m.share_guest_email_placeholder()} onkeydown={(e) => { if (e.key === "Enter") { e.preventDefault(); addGuest(); } }} class="flex h-9 flex-1 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
 	              <SelectRoot
 	                type="single"
 	                value={guestRole}
@@ -229,15 +229,15 @@ function close() {
 	                  }
 	                }}
 	              >
-	                <SelectTrigger class="h-9 w-32 justify-between px-3 text-sm" aria-label="Guest role">
-	                  <SelectValue placeholder="Role">
-	                    {guestRole === "viewer" ? "Viewer" : guestRole === "commenter" ? "Commenter" : "Editor"}
+	                <SelectTrigger class="h-9 w-32 justify-between px-3 text-sm" aria-label={m.share_guest_role_aria()}>
+	                  <SelectValue placeholder={m.share_guest_role_placeholder()}>
+	                    {guestRole === "viewer" ? m.share_guest_role_viewer() : guestRole === "commenter" ? m.share_guest_role_commenter() : m.share_guest_role_editor()}
 	                  </SelectValue>
 	                </SelectTrigger>
 	                <SelectContent>
-	                  <SelectItem value="viewer">Viewer</SelectItem>
-	                  <SelectItem value="commenter">Commenter</SelectItem>
-	                  <SelectItem value="editor">Editor</SelectItem>
+	                  <SelectItem value="viewer">{m.share_guest_role_viewer()}</SelectItem>
+	                  <SelectItem value="commenter">{m.share_guest_role_commenter()}</SelectItem>
+	                  <SelectItem value="editor">{m.share_guest_role_editor()}</SelectItem>
 	                </SelectContent>
 	              </SelectRoot>
 	              <button onclick={addGuest} class="rounded-md border border-border px-3 py-1.5 text-sm font-medium hover:bg-accent">{m.share_add()}</button>
@@ -263,7 +263,7 @@ function close() {
         </div>
       {:else}
         <div class="space-y-4">
-	          <p class="text-sm text-muted-foreground">{accessMode === "restricted" ? "Invitations were queued for delivery. This is not a public link." : m.share_link_created()}</p>
+	          <p class="text-sm text-muted-foreground">{accessMode === "restricted" ? m.share_invitations_queued() : m.share_link_created()}</p>
 	          <div data-share-created-url class="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
 	            <code class="min-w-0 flex-1 break-all rounded-md bg-muted px-3 py-2 text-sm">{shareUrl}</code>
             <button data-share-copy-action onclick={copyLink} class="w-full shrink-0 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 sm:w-auto">
