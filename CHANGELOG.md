@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [2.2.22] - 2027-01-01
+
+- Let hosts provide personal pins directly in the Docs tree. Reordering other categories keeps pinned rows in their original shared slots.
+- Show the category menu on touch screens and localize text in the sharing and tag color dialogs.
+- Refresh the ws lock entry. No schema or configuration changes are required.
+
 - Add `--json` to `docsmint list` and `docsmint search` to print the API response for scripts.
 
 ## [2.2.21] - 2026-12-30
@@ -210,6 +216,12 @@ Fix the SvelteKit 3 PWA worker output directory so adapter-node serves `/sw.js` 
 - Update the MCP server/client SDK to 2.3.0 and patch Vite, ProseMirror view and source-map-js audit findings without disabling release gates.
 
 ## [Unreleased]
+
+## [2.2.22] - 2027-01-01
+
+- Let hosts provide personal pins directly in the Docs tree. Reordering other categories keeps pinned rows in their original shared slots.
+- Show the category menu on touch screens and localize text in the sharing and tag color dialogs.
+- Refresh the ws lock entry. No schema or configuration changes are required.
 
 ## [2.2.20] - 2026-12-29
 
