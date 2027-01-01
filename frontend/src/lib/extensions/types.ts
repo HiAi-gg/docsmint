@@ -53,6 +53,14 @@ export interface SidebarFooterActionExtension {
 	visible?: ExtensionVisibility;
 }
 
+/** Optional personal category order for the current member of a workspace. */
+export interface SidebarCategoryPins {
+	ids: () => readonly string[];
+	label: (categoryId: string) => string;
+	disabled: () => boolean;
+	toggle: (categoryId: string) => void | Promise<void>;
+}
+
 export interface DashboardWidgetProps {
 	userId?: string;
 }
@@ -208,6 +216,7 @@ export interface SharedDocumentExtension {
 export interface DocsmintFrontendExtensions {
 	sidebarTop: readonly SidebarTopExtension[];
 	sidebarFooterActions: readonly SidebarFooterActionExtension[];
+	categoryPins?: SidebarCategoryPins;
 	navigation: readonly NavigationExtension[];
 	dashboardWidgets: readonly DashboardWidgetExtension[];
 	searchWidgets: readonly SearchWidgetExtension[];

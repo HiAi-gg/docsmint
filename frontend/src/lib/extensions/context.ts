@@ -13,6 +13,7 @@ export function createFrontendExtensions(
 	return {
 		sidebarTop: [...(initial.sidebarTop ?? [])],
 		sidebarFooterActions: [...(initial.sidebarFooterActions ?? [])],
+		...(initial.categoryPins && { categoryPins: { ...initial.categoryPins } }),
 		navigation: [...(initial.navigation ?? [])],
 		dashboardWidgets: [...(initial.dashboardWidgets ?? [])],
 		searchWidgets: [...(initial.searchWidgets ?? [])],
