@@ -71,6 +71,7 @@
   "tags_empty_description": "Create tags to categorize your documents.",
   "tags_name_placeholder": "Tag name",
   "tags_color": "Color",
+  "tags_preset_color_aria": "Color {color}",
   "tags_documents_count": "{count} documents",
   "tags_delete_confirm": "Delete this tag?",
   "tags_delete_title": "Delete tag",

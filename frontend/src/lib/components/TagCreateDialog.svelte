@@ -222,7 +222,7 @@ $effect(() => {
 
     <div class="space-y-2">
       <Label for="tag-color" class="text-xs text-muted-foreground">
-        Color
+        {m.tags_color()}
       </Label>
       <div id="tag-color" class="flex flex-wrap gap-2">
         {#each PRESET_COLORS as preset (preset)}
@@ -236,7 +236,7 @@ $effect(() => {
                 : "border-transparent hover:scale-105",
             )}
             style="background-color: {preset};"
-            aria-label="Color {preset}"
+            aria-label={m.tags_preset_color_aria({ color: preset })}
             aria-pressed={selected}
             disabled={submitting}
             onclick={() => (color = preset)}
@@ -250,7 +250,7 @@ $effect(() => {
               : "border-transparent hover:scale-105",
           )}
           style="background-color: {color};"
-          title="Custom color"
+          title={m.tag_custom_color()}
         >
           <input
             type="color"
@@ -259,7 +259,7 @@ $effect(() => {
             oninput={(e) =>
               (color = (e.currentTarget as HTMLInputElement).value)}
             class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-            aria-label="Custom color"
+            aria-label={m.tag_custom_color()}
           />
         </label>
       </div>
