@@ -43,6 +43,7 @@ import {
 	Loader2,
 	MoreVertical,
 	Pencil,
+	Pin,
 	Plus,
 	Trash2,
 } from "lucide-svelte";
@@ -85,6 +86,7 @@ import {
 	type SidebarDocumentPlacement,
 } from "#lib/components/sidebar/document-drop-coordinator.js";
 import FolderNode from "#lib/components/sidebar/FolderNode.svelte";
+import { getFrontendExtensions } from "#lib/extensions/context.js";
 import {
 	getDocsmintRequestAdapter,
 	getDocsmintRouteAdapter,
@@ -115,10 +117,16 @@ import { copyToClipboard } from "#lib/utils/clipboard.js";
 import { type DndEvent, dndzone } from "#lib/utils/dndzone.js";
 import { cn } from "#lib/utils.js";
 import { page } from "$app/state";
+import { pinnedFirst, sharedCategoryOrder } from "./category-pin-order.js";
 
 const route = getDocsmintRouteAdapter();
 const request = getDocsmintRequestAdapter();
 const share = getDocsmintShareAdapter();
+const { categoryPins } = getFrontendExtensions();
+const pinnedIds = $derived(new Set(categoryPins?.ids()));
+let dragStart:
+	| { rows: CategoryBucket[]; pins: ReadonlySet<string> }
+	| undefined;
 
 // Rename/delete target shared by folders and documents in the tree.
 type EntityKind = "folder" | "doc";
@@ -1237,6 +1245,9 @@ type CategoryBucket = {
 
 function handleCategoryConsider(e: CustomEvent<DndEvent<CategoryBucket>>) {
 	e.stopPropagation();
+	if (!categoryDragActive) {
+		dragStart = { rows: orderedBuckets, pins: pinnedIds };
+	}
 	categoryDragActive = true;
 	// Keep the library's shadow marker intact. Rebuilding/deduplicating these
 	// items here makes svelte-dnd-action lose its placeholder and insert a
@@ -1251,9 +1262,18 @@ function handleCategoryFinalize(e: CustomEvent<DndEvent<CategoryBucket>>) {
 	const next = withUncategorizedBucket(
 		finalizeCategoryDndItems(e.detail.items),
 	);
-	orderedBuckets = next;
+	const original = dragStart?.rows ?? orderedBuckets;
+	const shared = sharedCategoryOrder(
+		original,
+		next,
+		dragStart?.pins ?? pinnedIds,
+	);
+	dragStart = undefined;
+	orderedBuckets = shared;
 	categoryDragActive = false;
-	queueCategoryOrder(next);
+	if (shared.some((row, i) => row.id !== original[i]?.id)) {
+		queueCategoryOrder(shared);
+	}
 }
 
 function withUncategorizedBucket(items: CategoryBucket[]): CategoryBucket[] {
@@ -1542,7 +1562,7 @@ const UNCATEGORIZED_KEY = "__uncategorized__";
 // `orderedBuckets` via the `$effect` above. `categoryBuckets` is the
 // filtered subset that participates in the category dndzone —
 // Uncategorized is excluded so it can never be dragged away.
-const categoryBuckets = $derived(
+const realBuckets = $derived(
 	orderedBuckets.filter(
 		(
 			b,
@@ -1550,6 +1570,10 @@ const categoryBuckets = $derived(
 			category: CategoryWithApiAccess;
 		} => b.id !== UNCATEGORIZED_KEY && b.category !== null,
 	),
+);
+// During a drag the library owns the working order and its shadow item.
+const categoryBuckets = $derived(
+	categoryDragActive ? realBuckets : pinnedFirst(realBuckets, pinnedIds),
 );
 const uncatBucket = $derived(
 	orderedBuckets.find((b) => b.id === UNCATEGORIZED_KEY) ?? null,
@@ -1753,6 +1777,9 @@ const buckets = $derived.by(() => {
               <ChevronRight class="size-3.5 shrink-0" />
             {/if}
             <span class="min-w-0 truncate">{bucket.category.name}</span>
+            {#if pinnedIds.has(bucket.id)}
+              <Pin class="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+            {/if}
           </button>
           <DropdownMenu>
             <DropdownMenuTrigger>
@@ -1760,7 +1787,7 @@ const buckets = $derived.by(() => {
                 <button
                   {...props}
                   type="button"
-                  class="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-accent hover:text-accent-foreground group-hover/bucket:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  class="sidebar-touch-action inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-accent hover:text-accent-foreground group-hover/bucket:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   aria-label={m.editor_more_options()}
                   title={m.editor_more_options()}
                 >
@@ -1774,6 +1801,14 @@ const buckets = $derived.by(() => {
               >
                 {m.action_go_to()}
               </DropdownMenuItem>
+              {#if categoryPins}
+                <DropdownMenuItem
+                  disabled={categoryPins.disabled()}
+                  onSelect={() => void categoryPins.toggle(bucket.category.id)}
+                >
+                  {categoryPins.label(bucket.category.id)}
+                </DropdownMenuItem>
+              {/if}
               <DropdownMenuItem
                 onSelect={() =>
                   navigateDocsmintRoute(route, `/docs/new?category=${bucket.category.id}`)}

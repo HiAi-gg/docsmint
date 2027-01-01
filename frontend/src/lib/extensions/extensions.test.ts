@@ -33,6 +33,19 @@ describe("frontend extension manifest", () => {
 		);
 	});
 
+	test("only exposes personal category pins on the requesting host", () => {
+		const categoryPins = {
+			ids: () => ["a"],
+			label: () => "Unpin category",
+			disabled: () => false,
+			toggle: () => {},
+		};
+		const host = createFrontendExtensions({ categoryPins });
+		expect(host.categoryPins?.ids()).toEqual(["a"]);
+		expect(host.categoryPins).not.toBe(categoryPins);
+		expect(createFrontendExtensions().categoryPins).toBeUndefined();
+	});
+
 	test("preserves the existing document-tab contract", () => {
 		const tab = {
 			id: "html-preview",
