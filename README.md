@@ -316,15 +316,6 @@ bun install
 bun run lint && bun run typecheck && bun run test
 ```
 
-Thank you to everyone who has contributed:
-
-<a href="https://github.com/vlgalib"><img src="https://github.com/vlgalib.png?size=96" width="48" height="48" alt="vlgalib"></a>
-<a href="https://github.com/SaltGardenia"><img src="https://github.com/SaltGardenia.png?size=96" width="48" height="48" alt="SaltGardenia"></a>
-<a href="https://github.com/flaviomartil"><img src="https://github.com/flaviomartil.png?size=96" width="48" height="48" alt="flaviomartil"></a>
-<a href="https://github.com/kantorcodes"><img src="https://github.com/kantorcodes.png?size=96" width="48" height="48" alt="kantorcodes"></a>
-<a href="https://github.com/blazze-dev"><img src="https://github.com/blazze-dev.png?size=96" width="48" height="48" alt="blazze-dev"></a>
-<a href="https://github.com/Murtuza-Chawala"><img src="https://github.com/Murtuza-Chawala.png?size=96" width="48" height="48" alt="Murtuza-Chawala"></a>
-
 ## License
 
 [Apache License 2.0](LICENSE). Built by [HiAi](https://github.com/HiAi-gg).
