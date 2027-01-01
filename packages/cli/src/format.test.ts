@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { displayWidth, renderTable, truncate } from "./format.js";
+import { stripVTControlCharacters } from "node:util";
+import { displayWidth, renderFolderTree, renderTable, truncate } from "./format.js";
 
 describe("CLI table formatting with wide characters", () => {
 	test("rows with Japanese and ASCII titles line up", () => {
@@ -29,5 +30,57 @@ describe("CLI table formatting with wide characters", () => {
 		expect(truncate("日本語", 6)).toBe("日本語");
 		expect(truncate("日本語a", 6)).toBe("日本…");
 		expect(truncate("abcdef", 4)).toBe("abc…");
+	});
+});
+
+
+describe("CLI table formatting", () => {
+	test("empty tables and folder lists render no output", () => {
+		expect(
+			renderTable<string>([], [{ header: "Name", width: 4, get: (value) => value }]),
+		).toBe("");
+		expect(renderFolderTree([])).toBe("");
+	});
+
+	test("truncates and pads a long table value before the next column", () => {
+		const table = renderTable(
+			[{ name: "ab日本", id: "7" }],
+			[
+				{ header: "Name", width: 4, get: (row) => row.name },
+				{ header: "ID", width: 2, get: (row) => row.id },
+			],
+		);
+		expect(table.split("\n")[2]).toBe("ab…   7 ");
+	});
+
+	test("right-aligned values are padded on the left", () => {
+		const table = renderTable(
+			[{ count: "7" }, { count: "42" }],
+			[{ header: "N", width: 4, align: "right", get: (row) => row.count }],
+		);
+		expect(table.split("\n").slice(2)).toEqual(["   7", "  42"]);
+	});
+});
+
+describe("CLI folder tree formatting", () => {
+	test("indents two nested child levels", () => {
+		const folders = [
+			{ id: "leaf", name: "Leaf", parentId: "child" },
+			{ id: "root", name: "Root" },
+			{ id: "child", name: "Child", parentId: "root" },
+		];
+		expect(stripVTControlCharacters(renderFolderTree(folders))).toBe(
+			"▸ Root (root)\n  └─ Child (child)\n    └─ Leaf (leaf)",
+		);
+	});
+
+	test("both omitted and null parent IDs render as roots", () => {
+		const folders = [
+			{ id: "missing", name: "Missing" },
+			{ id: "null", name: "Null", parentId: null },
+		];
+		const expected = "▸ Missing (missing)\n▸ Null (null)";
+		expect(stripVTControlCharacters(renderFolderTree(folders))).toBe(expected);
+		expect(stripVTControlCharacters(renderFolderTree(folders, { parentId: null }))).toBe(expected);
 	});
 });
