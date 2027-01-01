@@ -47,6 +47,26 @@
       "contributions": [
         "doc"
       ]
+    },
+    {
+      "login": "blazze-dev",
+      "name": "blazze-dev",
+      "avatar_url": "https://github.com/blazze-dev.png",
+      "profile": "https://github.com/blazze-dev",
+      "contributions": [
+        "test"
+      ]
+    },
+    {
+      "login": "Murtuza-Chawala",
+      "name": "Murtuza-Chawala",
+      "avatar_url": "https://github.com/Murtuza-Chawala.png",
+      "profile": "https://github.com/Murtuza-Chawala",
+      "contributions": [
+        "test",
+        "translation",
+        "a11y"
+      ]
     }
   ],
   "contributorsPerLine": 7
