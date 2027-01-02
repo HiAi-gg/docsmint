@@ -83,14 +83,30 @@ test("full workspace probes size and limits eligible chunks before grouping", as
 		/ORDER BY distance ASC\s+LIMIT[\s\S]*GROUP BY[\s\S]*ORDER BY score DESC, document_id ASC/,
 	);
 });
-test("filters and explicit document grants never use workspace-wide nearest chunks", async () => {
+test("folder, tag and explicit document grants never use workspace-wide nearest chunks", async () => {
 	for (const scope of [
 		{ documentIds: ["visible"] },
-		{ categoryId: "a" },
 		{ filters: { folderId: "f" } },
 		{ filters: { tagIds: ["t"] } },
 		{ filters: { tagNames: ["example"] } },
 	]) {
 		expect((await capture(scope)).rendered).toEqual([]);
+	}
+});
+
+test("category eligibility is inside both the sample and the nearest scan", async () => {
+	const { rendered, ids } = await capture({ categoryId: "a" });
+	expect(ids).toEqual(["visible"]);
+	expect(rendered).toHaveLength(2);
+	for (const [index, boundary] of [
+		"OFFSET",
+		"ORDER BY distance ASC",
+	].entries()) {
+		const query = rendered[index] ?? "";
+		expect(query).toContain(boundary);
+		const scope = query.slice(0, query.indexOf(boundary));
+		expect(scope).toContain("d.category_id =");
+		expect(scope).toContain("WITH RECURSIVE visible_folders");
+		expect(scope).toContain("d.workspace_id =");
 	}
 });

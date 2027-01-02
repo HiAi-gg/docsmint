@@ -3,6 +3,7 @@ import type { TenantContext } from "@hiai-docs/db/with-tenant";
 import {
 	CatalogIndex,
 	matchesCatalogReader,
+	memberLexicalCandidates,
 	useCatalogIndex,
 } from "../search/catalog-index";
 import { analyzeQuery } from "../search/query-analyzer";
@@ -132,4 +133,34 @@ test("plain catalog reads use the authorized index in either expansion mode", ()
 	expect(useCatalogIndex(reader, "u:w:c", undefined, query)).toBe(false);
 	expect(useCatalogIndex(reader, "another:w:c", "c", query)).toBe(false);
 	expect(useCatalogIndex(reader, undefined, "c", query)).toBe(false);
+});
+
+test("member shortlist requires explicit configured category and a full verified workspace", () => {
+	const index = new CatalogIndex();
+	const member = { ...reader, resourceScope: undefined, userId: "second" };
+	try {
+		index.add([{ id: "a", title: "Slack API", content: "test" }]);
+		const lookup = (
+			ctx: typeof reader | typeof member,
+			c: string | undefined = "c",
+			q = "Slack API",
+		) => memberLexicalCandidates(ctx, "u:w:c", c, q, 10, index);
+		expect(lookup(member)).toEqual(["a"]);
+		expect(lookup(reader)).toBeUndefined();
+		expect(lookup({ ...member, workspaceId: "different" })).toBeUndefined();
+		expect(lookup(member, "other")).toBeUndefined();
+		expect(lookup(member, "c", "Slack OR API")).toBeUndefined();
+		expect(
+			memberLexicalCandidates(
+				member,
+				"u:w:c",
+				undefined,
+				"Slack API",
+				10,
+				index,
+			),
+		).toBeUndefined();
+	} finally {
+		index.close();
+	}
 });
