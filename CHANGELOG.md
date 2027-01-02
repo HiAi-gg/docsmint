@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [2.2.23] - 2027-01-02
+
+- Use nearest-neighbor indexes for unfiltered semantic searches in large hosted workspaces. Keep exact scoring in small and restricted searches. No schema changes are required.
+
 ## [2.2.22] - 2027-01-01
 
 - Let hosts provide personal pins directly in the Docs tree. Reordering other categories keeps pinned rows in their original shared slots.

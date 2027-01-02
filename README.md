@@ -134,7 +134,7 @@ stdio bridge. It needs Bun 1.4.4 or later:
   "mcpServers": {
     "docsmint": {
       "command": "npx",
-      "args": ["--yes", "--package", "@hiai-gg/docsmint@2.2.22", "docsmint-mcp"],
+      "args": ["--yes", "--package", "@hiai-gg/docsmint@2.2.23", "docsmint-mcp"],
       "env": {
         "HIAI_DOCS_URL": "http://localhost:50700",
         "HIAI_DOCS_API_KEY": "your-global-or-category-key"
@@ -299,9 +299,8 @@ and Apache AGE, Redis, and SeaweedFS for files.
 
 ## What's new
 
-Version 2.2.22 adds JSON output for CLI lists and searches, makes the category
-menu easier to reach on touch screens and lets hosts pin categories in Docs. See the
-[release notes](docs/release/v2.2.22-notes.md) and the [changelog](CHANGELOG.md).
+Version 2.2.23 uses indexed semantic search for large workspaces. See the
+[release notes](docs/release/v2.2.23-notes.md) and the [changelog](CHANGELOG.md).
 
 ## Contributing
 
