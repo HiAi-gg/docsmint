@@ -14,6 +14,7 @@ import {
 	OPTIONAL_SEARCH_STATEMENT_TIMEOUT_MS,
 	shouldCapStatement,
 } from "../lib/statement-timeout";
+import { memberLexicalCandidates } from "./catalog-index";
 import type {
 	ChannelResult,
 	QueryPlan,
@@ -97,28 +98,33 @@ export async function retrieveFastChannels(
 		}));
 	}
 	const scopedOptions = buildRetrievalScope(ctx, options);
+	const narrowed = !!(
+		options.filters?.folderId ||
+		options.filters?.tagIds?.length ||
+		options.filters?.tagNames?.length
+	);
+	const shortlist =
+		options.documentIds || narrowed
+			? undefined
+			: memberLexicalCandidates(
+					ctx,
+					config.SEARCH_CATALOG_INDEX_SCOPE,
+					options.categoryId,
+					plan.normalized,
+					limit,
+				);
+	const lexicalIds = shortlist ?? options.documentIds;
+	const lexicalScope = shortlist
+		? buildRetrievalScope(ctx, { ...options, documentIds: shortlist })
+		: scopedOptions;
 	const tasks: Array<Promise<ChannelResult>> = [
 		options.includeExact === false
 			? Promise.resolve({ channel: "exact", candidates: [], durationMs: 0 })
 			: measure("exact", () =>
-					retrieveExact(
-						ctx,
-						plan,
-						limit,
-						execute,
-						scopedOptions,
-						options.documentIds,
-					),
+					retrieveExact(ctx, plan, limit, execute, lexicalScope, lexicalIds),
 				),
 		measure("fts", () =>
-			retrieveFts(
-				ctx,
-				plan,
-				limit,
-				execute,
-				scopedOptions,
-				options.documentIds,
-			),
+			retrieveFts(ctx, plan, limit, execute, lexicalScope, lexicalIds),
 		),
 		measure("fuzzy", () =>
 			retrieveFuzzy(
@@ -127,8 +133,8 @@ export async function retrieveFastChannels(
 				limit,
 				fuzzyMinSimilarity,
 				execute,
-				scopedOptions,
-				options.documentIds,
+				lexicalScope,
+				lexicalIds,
 			),
 		),
 		...(options.catalogLookup
@@ -145,10 +151,10 @@ export async function retrieveFastChannels(
 							options.getEmbedding,
 							scopedOptions,
 							options.documentIds,
-							!options.categoryId &&
-								!options.filters?.folderId &&
-								!options.filters?.tagIds?.length &&
-								!options.filters?.tagNames?.length,
+							(ctx.resourceScope?.kind !== "category" ||
+								(!!options.categoryId &&
+									options.categoryId === ctx.resourceScope.categoryId)) &&
+								!narrowed,
 						),
 					),
 				]),
@@ -333,7 +339,7 @@ async function retrieveVector(
 	embeddingProvider: (text: string) => Promise<EmbeddingResult> = getEmbedding,
 	scope: ReturnType<typeof sql> = sql``,
 	allowedDocumentIds?: string[],
-	unfiltered = false,
+	indexableScope = false,
 ): Promise<SearchCandidate[] | VectorFailure> {
 	let queryEmbedding = providedEmbedding;
 	if (!queryEmbedding) {
@@ -396,14 +402,13 @@ async function retrieveVector(
 		ORDER BY score DESC, document_id ASC
 		LIMIT ${limit}
 	`;
-	// Exact scoring is cheaper and more complete in small or filtered scopes.
+	// Exact scoring is cheaper and more complete in small scopes and narrow folder/tag searches.
 	// Probe only up to the crossover point, inside the same tenant transaction.
 	// Keep the distance operator as the leading order key for the ANN index.
 	const largeWorkspace =
 		ctx.source === "external" &&
 		ctx.workspaceId &&
-		ctx.resourceScope?.kind !== "category" &&
-		unfiltered &&
+		indexableScope &&
 		!allowedDocumentIds
 			? {
 					probe: sql`SELECT EXISTS (

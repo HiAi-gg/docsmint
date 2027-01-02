@@ -4,7 +4,7 @@
 
 ## [2.2.23] - 2027-01-02
 
-- Use nearest-neighbor indexes for unfiltered semantic searches in large hosted workspaces. Keep exact scoring in small and restricted searches. No schema changes are required.
+- Use nearest-neighbor indexes for semantic searches in large hosted workspaces and categories. Recheck catalog candidates in the caller's scope. No schema changes are required.
 
 ## [2.2.22] - 2027-01-01
 

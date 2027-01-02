@@ -163,6 +163,37 @@ export function useCatalogIndex(
 	);
 }
 
+// A verified full-workspace member can filter by the configured category.
+// This is only an ID shortlist. No reader identity, contents or permissions
+// are borrowed. SQL still checks visibility, category and lexical match.
+export function memberLexicalCandidates(
+	ctx: TenantContext,
+	scope: string | undefined,
+	category: string | undefined,
+	term: string,
+	limit: number,
+	index = getCatalogIndex(),
+) {
+	if (
+		!index ||
+		!scope ||
+		!category ||
+		!ctx.workspaceId ||
+		!ctx.actorRole ||
+		ctx.role !== "user" ||
+		ctx.source !== "external" ||
+		ctx.resourceScope ||
+		!term.trim() ||
+		term.length > 200 ||
+		/(?:^|\s)(?:-|OR\s)|"/u.test(term)
+	)
+		return undefined;
+	const [, workspaceId, categoryId] = scope.split(":");
+	if (workspaceId !== ctx.workspaceId || categoryId !== category)
+		return undefined;
+	return index.lookup(term, Math.max(64, limit));
+}
+
 let current: CatalogIndex | undefined;
 export function getCatalogIndex() {
 	return current;
