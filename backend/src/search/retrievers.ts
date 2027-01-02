@@ -23,10 +23,15 @@ import type {
 } from "./types";
 
 type Row = Record<string, unknown>;
+type LargeVectorQuery = {
+	probe: ReturnType<typeof sql>;
+	nearest: ReturnType<typeof sql>;
+};
 type SearchQueryExecutor = (
 	channel: SearchChannel,
 	ctx: TenantContext,
 	query: unknown,
+	largeWorkspace?: LargeVectorQuery,
 ) => Promise<unknown[]>;
 
 export interface RetrieverOptions {
@@ -140,6 +145,10 @@ export async function retrieveFastChannels(
 							options.getEmbedding,
 							scopedOptions,
 							options.documentIds,
+							!options.categoryId &&
+								!options.filters?.folderId &&
+								!options.filters?.tagIds?.length &&
+								!options.filters?.tagNames?.length,
 						),
 					),
 				]),
@@ -324,6 +333,7 @@ async function retrieveVector(
 	embeddingProvider: (text: string) => Promise<EmbeddingResult> = getEmbedding,
 	scope: ReturnType<typeof sql> = sql``,
 	allowedDocumentIds?: string[],
+	unfiltered = false,
 ): Promise<SearchCandidate[] | VectorFailure> {
 	let queryEmbedding = providedEmbedding;
 	if (!queryEmbedding) {
@@ -386,7 +396,49 @@ async function retrieveVector(
 		ORDER BY score DESC, document_id ASC
 		LIMIT ${limit}
 	`;
-	const rows = await execute("vector", ctx, query);
+	// Exact scoring is cheaper and more complete in small or filtered scopes.
+	// Probe only up to the crossover point, inside the same tenant transaction.
+	// Keep the distance operator as the leading order key for the ANN index.
+	const largeWorkspace =
+		ctx.source === "external" &&
+		ctx.workspaceId &&
+		ctx.resourceScope?.kind !== "category" &&
+		unfiltered &&
+		!allowedDocumentIds
+			? {
+					probe: sql`SELECT EXISTS (
+      SELECT 1 FROM documents d WHERE ${documentScope}
+      AND d.embedding_profile = ${queryEmbedding.profile}
+      OFFSET ${INDEXED_VECTOR_MAX_DOCUMENTS} LIMIT 1
+   ) AS large`,
+					nearest: sql`
+    WITH hits AS MATERIALIZED (
+      SELECT de.document_id, d.owner_id, d.workspace_id,
+        de.embedding <=> ${embeddingString}::vector AS distance
+      FROM document_embeddings de
+      CROSS JOIN LATERAL (
+         SELECT d.owner_id, d.workspace_id FROM documents d
+         WHERE d.id = de.document_id AND ${documentScope}
+         AND d.active_embedding_generation = de.generation_id
+         AND d.embedding_profile = de.embedding_profile
+         LIMIT 1
+      ) d
+      WHERE de.workspace_id = ${ctx.workspaceId}
+      AND de.is_valid = true AND de.embedding_dimensions = 1024
+      AND de.embedding_profile = ${queryEmbedding.profile}
+      AND de.embedding IS NOT NULL AND vector_norm(de.embedding) > ${EMBEDDING_NORM_EPSILON}
+      ORDER BY distance ASC
+      LIMIT ${Math.max(256, limit * 8)}
+    )
+    SELECT document_id, owner_id, workspace_id, MAX(1 - distance)::double precision AS score
+    FROM hits
+    GROUP BY document_id, owner_id, workspace_id
+    HAVING MAX(1 - distance) >= ${minimum}
+    ORDER BY score DESC, document_id ASC LIMIT ${limit}
+   `,
+				}
+			: undefined;
+	const rows = await execute("vector", ctx, query, largeWorkspace);
 	return rowsToCandidates(
 		rows,
 		ctx,
@@ -486,6 +538,7 @@ async function productionExecutor(
 	channel: SearchChannel,
 	ctx: TenantContext,
 	query: unknown,
+	largeWorkspace?: LargeVectorQuery,
 ): Promise<unknown[]> {
 	return withTenant(ctx, async (tx) => {
 		// A provider deadline cannot cancel a vector scan that has already
@@ -499,6 +552,18 @@ async function productionExecutor(
 						`SET LOCAL statement_timeout = '${OPTIONAL_SEARCH_STATEMENT_TIMEOUT_MS}ms'`,
 					),
 				);
+			}
+		}
+		if (largeWorkspace) {
+			const [size] = await tx.execute(largeWorkspace.probe);
+			if (size?.large === true) {
+				// Prefer indexed RLS parent checks over hashing every visible document.
+				// Settings expire with this vector transaction, never affect lexical work.
+				await tx.execute(sql`SET LOCAL work_mem = '256kB'`);
+				await tx.execute(sql`SET LOCAL jit = off`);
+				await tx.execute(sql`SET LOCAL hnsw.ef_search = 256`);
+				await tx.execute(sql`SET LOCAL hnsw.iterative_scan = 'strict_order'`);
+				query = largeWorkspace.nearest;
 			}
 		}
 		// For category keys, these short queries repeat per expansion variant.

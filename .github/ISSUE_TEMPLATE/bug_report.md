@@ -29,7 +29,7 @@ assignees: []
 
 | Field | Value |
 |-------|-------|
-| DocsMint version | <!-- e.g. v2.2.22, commit SHA, or `main` --> |
+| DocsMint version | <!-- e.g. v2.2.23, commit SHA, or `main` --> |
 | Deployment | <!-- Docker / local dev / other --> |
 | Backend (Elysia) | <!-- version or commit --> |
 | Frontend (SvelteKit) | <!-- version or commit --> |
